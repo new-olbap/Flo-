@@ -105,3 +105,15 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 
 - Les adresses sont placées sur la carte par le géocodage gratuit de l'IGN (`data.geopf.fr`), sans clé ; chaque réponse est gardée 30 jours en cache. Rien n'est ajouté en base.
 - Vérifier les calculs : `node --experimental-strip-types src/lib/tournee.check.mjs` doit afficher `OK : tournée`.
+
+## Bons d’intervention signés et devis (migration 0014)
+
+1. Supabase > **SQL Editor** : coller et exécuter `supabase/migrations/0014_bons_devis.sql`.
+2. Vérifier avec `supabase/tests/bons_devis.sql` (tout est annulé ensuite) : doit afficher `OK : bons et devis vérifiés`.
+3. Paramètres > Entreprise : renseigner le **SIRET** (il s’affiche sur les bons et les devis).
+
+- **Bon d’intervention** : sur la fiche d’un rendez-vous, décrire les travaux et faire signer le client au doigt. Le bon est horodaté par la base et ne se modifie plus ; « Imprimer ou enregistrer en PDF » ouvre la fenêtre d’impression du téléphone.
+- **Devis** (menu Devis, ou « + Devis » sur une fiche client) : numérotés 1, 2, 3… par entreprise, jusqu’à 8 lignes, TVA 0 % (mention art. 293 B du CGI), 5,5, 10 ou 20 %. Signature « Bon pour accord » sur place, ou PDF à envoyer ; une fois accepté, « Planifier les travaux » ouvre un rendez-vous prérempli.
+- Supprimer un client (RGPD) supprime aussi ses bons et ses devis ; l’export JSON du client les contient.
+- Vérifier les calculs : `npx -y tsx src/lib/devis.check.mjs` doit afficher `OK : devis`.
+- Pas encore : envoi par e-mail depuis Flo (aucun service d’e-mail branché), factures, rappels SMS automatiques (service payant à choisir). Dans la Tournée, le bouton « J’arrive » ouvre un SMS prérempli sur le téléphone, sans frais.

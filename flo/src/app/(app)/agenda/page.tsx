@@ -67,7 +67,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
               const list = byDay.get(d) ?? [];
               return (
                 <Link key={d} href={url("jour", d)} className={`min-h-20 bg-bg p-1.5 text-left hover:bg-surface md:min-h-28 ${d.slice(0, 7) !== date.slice(0, 7) ? "opacity-40" : ""}`}>
-                  <span className={`inline-block px-1.5 text-sm font-semibold ${d === today ? "bg-accent-2 text-black" : ""}`}>{Number(d.slice(8))}</span>
+                  <span className={`inline-block px-1.5 text-sm font-semibold ${d === today ? "bg-accent-2 text-white" : ""}`}>{Number(d.slice(8))}</span>
                   <span className="mt-1 hidden space-y-0.5 md:block">
                     {list.slice(0, 3).map((a) => (
                       <span key={a.id} className={`block truncate px-1 text-xs ${STATUS_CLS[a.status]}`}>{a.start_time} {a.customer_name}</span>

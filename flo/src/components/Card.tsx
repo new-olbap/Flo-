@@ -9,7 +9,7 @@ export default function Card({ children, className = "", interactive = false }: 
     <motion.section
       whileHover={interactive ? { y: -3 } : undefined}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className={`glass p-5 ${interactive ? "transition-colors hover:border-white/25" : ""} ${className}`}
+      className={`glass p-5 ${interactive ? "transition-colors hover:border-black/25" : ""} ${className}`}
     >
       {children}
     </motion.section>

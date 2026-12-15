@@ -20,7 +20,7 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
 
   return (
     <>
-      <nav aria-label="Navigation principale" className="fixed left-0 top-0 z-20 hidden h-screen w-64 flex-col gap-1 overflow-y-auto border-r border-line bg-[#0d0d0d] p-4 md:flex">
+      <nav aria-label="Navigation principale" className="fixed left-0 top-0 z-20 hidden h-screen print:!hidden w-64 flex-col gap-1 overflow-y-auto border-r border-line bg-[#fafafa] p-4 md:flex">
         <Link href="/" className="px-3 pb-6 pt-2">
           <span className="flex items-center gap-3"><span className="text-3xl font-black tracking-tight">Flo</span><Shape3D /></span>
           <span className="mt-1 block truncate text-xs font-medium text-muted">{orgName}</span>
@@ -39,7 +39,7 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
         })}
       </nav>
 
-      <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-[#0d0d0d]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 print:hidden border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {[{ href: "/", label: "Accueil", icon: LayoutDashboard }, { href: "/agenda", label: "Agenda", icon: CalendarDays }].map(({ href, label, icon: Icon }) => (
           <MobileItem key={href} href={href} label={label} active={isActive(path, href)}><Icon size={22} aria-hidden /></MobileItem>
         ))}
@@ -56,8 +56,8 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
 
       {open && (
         <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button aria-label="Fermer le menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/70" />
-          <div id="menu-plus" className="absolute inset-x-0 bottom-0 border-t border-line bg-[#111] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] motion-safe:animate-[modal-in_.2s_ease-out]">
+          <button aria-label="Fermer le menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/40" />
+          <div id="menu-plus" className="absolute inset-x-0 bottom-0 border-t border-line bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] motion-safe:animate-[modal-in_.2s_ease-out]">
             <div className="mb-3 flex items-center justify-between">
               <span className="flex items-center gap-3"><span className="text-2xl font-black">Flo</span><span className="truncate text-sm text-muted">{orgName}</span></span>
               <button onClick={() => setOpen(false)} aria-label="Fermer" className="p-2 text-muted hover:text-ink"><X size={20} /></button>
@@ -103,5 +103,5 @@ function Pending({ mobile = false }: { mobile?: boolean }) {
 
 // Nombre de demandes à traiter.
 function Badge({ n }: { n: number }) {
-  return n > 0 ? <span className="ml-auto bg-accent-2 px-1.5 text-xs font-bold text-black" aria-label={`${n} à traiter`}>{n}</span> : null;
+  return n > 0 ? <span className="ml-auto bg-accent-2 px-1.5 text-xs font-bold text-white" aria-label={`${n} à traiter`}>{n}</span> : null;
 }

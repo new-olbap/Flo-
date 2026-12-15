@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   verification: { google: "KjmQ4ALU92Y-L4KkFCIf0MMwYVUAjyB4max9tEXRaBw" },
 };
 
-export const viewport: Viewport = { viewportFit: "cover", themeColor: "#0a0a0a" };
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

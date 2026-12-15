@@ -14,8 +14,10 @@ export async function updateOrganization(fd: FormData) {
   const id = await orgId();
   const name = str(fd, "name", 120);
   if (name.length < 2) go("/parametres", "erreur", "Indiquez le nom de l’entreprise.");
+  const siret = str(fd, "siret", 30).replace(/\s/g, "");
+  if (siret && !/^\d{14}$/.test(siret)) go("/parametres", "erreur", "Le SIRET compte 14 chiffres.");
   const sb = await createClient();
-  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null }).eq("id", id).select("id");
+  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null, siret: siret || null }).eq("id", id).select("id");
   if (!data?.length) go("/parametres", "erreur", "Modification impossible.");
   go("/parametres", "info", "Entreprise mise à jour.");
 }

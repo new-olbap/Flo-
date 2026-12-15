@@ -55,8 +55,8 @@ export default async function Dashboard() {
     <main className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       <Card className="relative overflow-hidden lg:col-span-2">
         {/* Mobile : bandeau de points en haut ; ordinateur : points à droite, à côté du texte */}
-        <Halftone cols={34} rows={10} cx={0.7} cy={0.1} reach={0.6} className="absolute inset-x-0 top-0 h-28 w-full text-white/40 [mask-image:linear-gradient(to_bottom,#000_40%,transparent)] md:hidden" />
-        <Halftone className="absolute inset-y-0 right-0 hidden h-full w-3/5 text-white/40 [mask-image:linear-gradient(to_right,transparent,#000_35%)] md:block" />
+        <Halftone cols={34} rows={10} cx={0.7} cy={0.1} reach={0.6} className="absolute inset-x-0 top-0 h-28 w-full text-black/15 [mask-image:linear-gradient(to_bottom,#000_40%,transparent)] md:hidden" />
+        <Halftone className="absolute inset-y-0 right-0 hidden h-full w-3/5 text-black/15 [mask-image:linear-gradient(to_right,transparent,#000_35%)] md:block" />
         <div className="relative pt-20 md:pt-0">
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Votre espace de travail</p>
           <h1 className="mt-2 text-4xl font-black uppercase tracking-tight md:text-5xl">Bonjour{session.firstName ? `, ${session.firstName}` : ""}</h1>
@@ -80,7 +80,7 @@ export default async function Dashboard() {
             <Link href={k.href} className="block p-4 md:p-5">
               <p className="text-3xl font-bold">{k.value}</p>
               <p className="mt-1 text-sm text-muted">{k.label}</p>
-              <span className={`mt-3 inline-block px-2 py-0.5 text-xs font-semibold ${k.urgent ? "bg-accent-2 text-black" : "bg-surface text-ink"}`}>{k.note}</span>
+              <span className={`mt-3 inline-block px-2 py-0.5 text-xs font-semibold ${k.urgent ? "bg-accent-2 text-white" : "bg-surface text-ink"}`}>{k.note}</span>
             </Link>
           </Card>
         ))}

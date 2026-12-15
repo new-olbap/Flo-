@@ -66,7 +66,7 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
                 <h2 className="text-lg font-semibold">{c ? <Link href={`/clients/${c.id}`} className="hover:underline">{name}</Link> : name}</h2>
                 <p className="text-xs text-muted">{SOURCE[r.source]} · reçue le {new Date(r.created_at).toLocaleString("fr-FR", { timeZone: tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</p>
               </div>
-              <span className={`px-2 py-0.5 text-xs font-semibold ${r.status === "new" ? "bg-accent-2 text-black" : r.status === "accepted" ? "bg-ink text-bg" : "bg-surface text-muted"}`}>{ETAT[r.status]}</span>
+              <span className={`px-2 py-0.5 text-xs font-semibold ${r.status === "new" ? "bg-accent-2 text-white" : r.status === "accepted" ? "bg-ink text-bg" : "bg-surface text-muted"}`}>{ETAT[r.status]}</span>
             </div>
             {a && (
               <p className="bg-surface px-4 py-3 text-sm">

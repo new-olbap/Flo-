@@ -16,8 +16,8 @@ export default async function AppLayout({ children, modal }: { children: React.R
   return (
     <>
       <Sidebar orgName={session.organization.name} role={session.role} newRequests={newRequests ?? 0} />
-      <div className="px-4 pb-28 pt-4 md:pl-[17.5rem] md:pr-6 md:pb-8">
-        <header className="glass mb-5 flex items-center gap-3 px-4 py-3">
+      <div className="px-4 pb-28 pt-4 md:pl-[17.5rem] md:pr-6 md:pb-8 print:p-0">
+        <header className="glass mb-5 flex print:hidden items-center gap-3 px-4 py-3">
           <span className="text-2xl font-black md:hidden">Flo</span>
           <form action="/clients" role="search" className="flex min-w-0 flex-1 items-center gap-2 bg-surface px-3 py-2 text-sm text-muted">
             <Search size={16} aria-hidden className="shrink-0" />
@@ -31,13 +31,13 @@ export default async function AppLayout({ children, modal }: { children: React.R
             {session.firstName.charAt(0) || "?"}
           </div>
           <form action={signOut} className="hidden md:block">
-            <button aria-label="Se déconnecter" title="Se déconnecter" className="bg-surface p-2.5 hover:bg-white/10">
+            <button aria-label="Se déconnecter" title="Se déconnecter" className="bg-surface p-2.5 hover:bg-black/5">
               <LogOut size={18} />
             </button>
           </form>
         </header>
         {demo && (
-          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 border border-line bg-surface px-4 py-3 text-sm">
+          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 border border-line bg-surface px-4 py-3 text-sm print:hidden">
             <p className="w-full text-muted sm:w-auto sm:min-w-0 sm:flex-1"><strong className="text-ink">Démo de Flo</strong> · Plomberie Martin, données fictives. Vous pouvez tout parcourir ; les modifications sont désactivées.</p>
             <Link href="/tarif" className="bg-ink px-4 py-2 font-semibold text-bg hover:opacity-90">Avoir mon Flo</Link>
             <form action={signOut}><button className="px-2 py-2 underline">Quitter la démo</button></form>

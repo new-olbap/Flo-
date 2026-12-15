@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { go, isUuid, str } from "@/lib/form";
+import { go, isSignature, isUuid, str } from "@/lib/form";
 import { isIsoDate, isTime } from "@/lib/dates";
 import type { FormValues } from "./AppointmentForm";
 
@@ -51,4 +51,21 @@ export async function setAppointmentStatus(fd: FormData) {
   const { data, error } = await sb.from("appointments").update({ status }).eq("id", id).select("id");
   if (error || !data?.length) go(`/agenda/${id}`, "erreur", ERRORS[error?.code ?? ""] ?? "Action impossible.");
   go(`/agenda/${id}`, "info", status === "cancelled" ? "Rendez-vous annulé." : "Rendez-vous confirmé.");
+}
+
+// Bon d'intervention signé par le client (un par rendez-vous, non modifiable ensuite).
+export async function saveIntervention(fd: FormData) {
+  const id = str(fd, "id"), report = str(fd, "report", 4000), signer = str(fd, "signer", 120);
+  const signature = String(fd.get("signature") ?? "");
+  if (!isUuid(id)) redirect("/agenda");
+  const back = (msg: string) => go(`/agenda/${id}`, "erreur", msg);
+  if (!report) back("Décrivez les travaux réalisés.");
+  if (!signer) back("Indiquez le nom de la personne qui signe.");
+  if (!isSignature(signature)) back("Faites signer le client dans le cadre prévu.");
+  const sb = await createClient();
+  const { data: a } = await sb.from("appointments").select("organization_id").eq("id", id).maybeSingle();
+  if (!a) back("Rendez-vous introuvable.");
+  const { error } = await sb.from("interventions").insert({ appointment_id: id, organization_id: a!.organization_id, report, signer_name: signer, signature });
+  if (error) back(error.code === "23505" ? "Ce rendez-vous a déjà un bon signé." : "Enregistrement impossible (démo en lecture seule ?).");
+  go(`/agenda/${id}/bon`, "info", "Bon enregistré. Vous pouvez l’imprimer ou l’enregistrer en PDF.");
 }

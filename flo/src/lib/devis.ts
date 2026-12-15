@@ -1,0 +1,33 @@
+import { parsePrice } from "./form";
+
+export type Ligne = { label: string; qty: number; unit_cents: number };
+export type Devis = {
+  id: string; number: number; customer_id: string; title: string; lines: Ligne[]; tva_pct: number; valid_until: string;
+  notes: string | null; status: "pending" | "accepted" | "refused"; signer_name: string | null; signature: string | null;
+  signed_at: string | null; created_at: string;
+};
+export const ETAT_DEVIS = { pending: "En attente", accepted: "Accepté", refused: "Refusé" } as const;
+export const NB_LIGNES = 8;
+
+export const euros = (c: number) => (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+
+export function totaux(lines: Ligne[], tva_pct: number) {
+  const ht = Math.round(lines.reduce((s, l) => s + l.qty * l.unit_cents, 0));
+  const tva = Math.round((ht * tva_pct) / 100);
+  return { ht, tva, ttc: ht + tva };
+}
+
+// Lignes du formulaire (label_0, qty_0, price_0…) ; lignes sans désignation ignorées ; texte d'erreur si une ligne est invalide.
+export function lireLignes(get: (k: string) => string): Ligne[] | string {
+  const out: Ligne[] = [];
+  for (let i = 0; i < NB_LIGNES; i++) {
+    const label = get(`label_${i}`).trim().slice(0, 300);
+    if (!label) continue;
+    const qty = Number(get(`qty_${i}`).replace(",", ".") || "1");
+    const unit = parsePrice(get(`price_${i}`));
+    if (!(qty > 0 && qty <= 100000) || Math.round(qty * 100) !== qty * 100) return `Ligne ${i + 1} : quantité invalide.`;
+    if (unit === null || Number.isNaN(unit)) return `Ligne ${i + 1} : prix invalide.`;
+    out.push({ label, qty, unit_cents: unit });
+  }
+  return out.length ? out : "Ajoutez au moins une ligne.";
+}

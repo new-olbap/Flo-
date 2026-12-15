@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MapPin, Navigation, Phone } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, MessageSquare, Navigation, Phone } from "lucide-react";
 import Card from "@/components/Card";
 import { primaryBtn, secondaryBtn } from "@/components/ui";
 import { addDays, fmt, isIsoDate, todayIn } from "@/lib/dates";
@@ -96,7 +96,11 @@ export default async function Tournee({ searchParams }: { searchParams: Promise<
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    {a.customer_phone && <a href={`tel:${a.customer_phone}`} className={`${secondaryBtn} flex items-center gap-2`}><Phone size={16} aria-hidden /> Appeler</a>}
+                    {a.customer_phone && <a href={`tel:${a.customer_phone.replace(/[^\d+]/g, "")}`} className={`${secondaryBtn} flex items-center gap-2`}><Phone size={16} aria-hidden /> Appeler</a>}
+                    {a.customer_phone && (
+                      <a href={`sms:${a.customer_phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(`Bonjour, ici ${session.organization!.name}. J’arrive pour notre rendez-vous de ${a.start_time.replace(":", "h")}.`)}`}
+                        className={`${secondaryBtn} flex items-center gap-2`}><MessageSquare size={16} aria-hidden /> J’arrive</a>
+                    )}
                     {a.customer_address && <a href={lienWaze(a.customer_address)} target="_blank" rel="noopener" className={secondaryBtn}>Waze</a>}
                     {a.customer_address && <a href={lienItineraire([a.customer_address], null)} target="_blank" rel="noopener" className={secondaryBtn}>Maps</a>}
                   </div>

@@ -85,7 +85,7 @@ export default async function Relances() {
       {sections.map((s) => (
         <Card key={s.title} className="space-y-3">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
-            {s.title}{s.rows.length > 0 && <span className="bg-accent-2 px-1.5 text-xs font-bold text-black">{s.rows.length}</span>}
+            {s.title}{s.rows.length > 0 && <span className="bg-accent-2 px-1.5 text-xs font-bold text-white">{s.rows.length}</span>}
           </h2>
           {s.rows.length === 0 && <p className="text-sm text-muted">{s.empty}</p>}
           {s.rows.map((r) => (

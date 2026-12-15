@@ -6,7 +6,7 @@ import type { AgendaRow, Status } from "./types";
 const HOUR = 56; // hauteur d'une heure en pixels
 const BLOCK: Record<Status, string> = {
   confirmed: "bg-ink text-bg",
-  pending: "bg-accent-2 text-black",
+  pending: "bg-accent-2 text-white",
   cancelled: "border border-line bg-surface text-muted line-through",
 };
 
@@ -25,12 +25,12 @@ export default function TimeGrid({ days, byDay, today, nowMin }: {
   return (
     <section className="glass overflow-x-auto p-0">
       <div className={days.length > 1 ? "min-w-[760px]" : ""}>
-        <div className="sticky top-0 z-10 grid border-b border-line bg-[#111]" style={cols}>
+        <div className="sticky top-0 z-10 grid border-b border-line bg-bg" style={cols}>
           <span />
           {days.map((d) => (
             <Link key={d} href={`/agenda?vue=jour&date=${d}`} className="flex flex-col items-center gap-0.5 border-l border-line py-2 hover:bg-surface">
               <span className={`text-xs font-semibold uppercase ${d === today ? "text-accent-2" : "text-muted"}`}>{fmt(d, { weekday: "short" })}</span>
-              <span className={`grid h-9 min-w-9 place-items-center px-1 text-xl font-bold ${d === today ? "bg-accent-2 text-black" : ""}`}>{Number(d.slice(8))}</span>
+              <span className={`grid h-9 min-w-9 place-items-center px-1 text-xl font-bold ${d === today ? "bg-accent-2 text-white" : ""}`}>{Number(d.slice(8))}</span>
             </Link>
           ))}
         </div>
@@ -45,7 +45,7 @@ export default function TimeGrid({ days, byDay, today, nowMin }: {
               {hours.map((h) => (
                 <Link key={h} href={`/agenda/nouveau?date=${d}&time=${String(h).padStart(2, "0")}:00`}
                   aria-label={`Nouveau rendez-vous le ${fmt(d, { weekday: "long", day: "numeric", month: "long" })} à ${h} h`}
-                  className="absolute inset-x-0 border-t border-line/60 hover:bg-white/5" style={{ top: (h - first) * HOUR, height: HOUR }} />
+                  className="absolute inset-x-0 border-t border-line/60 hover:bg-black/[0.03]" style={{ top: (h - first) * HOUR, height: HOUR }} />
               ))}
               {d === today && nowMin >= first * 60 && nowMin <= last * 60 && (
                 <div aria-hidden className="pointer-events-none absolute inset-x-0 z-20 h-0.5 bg-accent-2" style={{ top: y(nowMin) }}>

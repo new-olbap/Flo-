@@ -45,7 +45,7 @@ export default async function Reserver({ params, searchParams }: { params: Promi
   }
   const date = isIsoDate(sp.date) && byDay.has(sp.date) ? sp.date : [...byDay.keys()][0];
   const time = date && sp.time && byDay.get(date)?.includes(sp.time) ? sp.time : null;
-  const choice = (on: boolean) => `border px-3 py-2 text-sm font-medium transition ${on ? "border-ink bg-ink text-bg" : "border-line bg-surface hover:border-white/40"}`;
+  const choice = (on: boolean) => `border px-3 py-2 text-sm font-medium transition ${on ? "border-ink bg-ink text-bg" : "border-line bg-surface hover:border-black/30"}`;
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-10">

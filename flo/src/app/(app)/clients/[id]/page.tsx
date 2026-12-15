@@ -50,13 +50,16 @@ export default async function ClientDetail({ params, searchParams }: {
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold">Rendez-vous ({history.length})</h2>
-          <Link href={`/agenda/nouveau?client=${c.id}`} className={`${secondaryBtn} flex items-center gap-2`}><Plus size={16} aria-hidden /> Nouveau rendez-vous</Link>
+          <span className="flex flex-wrap gap-2">
+            <Link href={`/devis/nouveau?client=${c.id}`} className={`${secondaryBtn} flex items-center gap-2`}><Plus size={16} aria-hidden /> Devis</Link>
+            <Link href={`/agenda/nouveau?client=${c.id}`} className={`${secondaryBtn} flex items-center gap-2`}><Plus size={16} aria-hidden /> Nouveau rendez-vous</Link>
+          </span>
         </div>
         {history.length === 0 ? <p className="text-sm text-muted">Aucun rendez-vous pour l’instant.</p> : (
           <ul className="space-y-1">
             {history.map((a) => (
               <li key={a.id}>
-                <Link href={`/agenda/${a.id}`} className={`flex flex-wrap gap-x-3 px-3 py-2 text-sm hover:bg-white/10 ${STATUS_CLS[a.status]}`}>
+                <Link href={`/agenda/${a.id}`} className={`flex flex-wrap gap-x-3 px-3 py-2 text-sm hover:bg-black/5 ${STATUS_CLS[a.status]}`}>
                   <span className="font-semibold first-letter:uppercase">{fmt(a.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · {a.start_time}</span>
                   <span>{a.service_name ?? "Sans prestation"}</span>
                   <span className="text-muted">{STATUS_LABEL[a.status]}</span>

@@ -14,7 +14,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
   const org = session.organization!;
   const canEdit = session.role !== "member";
   const sb = await createClient();
-  const { data } = await sb.from("organizations").select("trade, address").eq("id", org.id).single();
+  const { data } = await sb.from("organizations").select("trade, address, siret").eq("id", org.id).single();
   // Adresse de réception : seulement une fois le domaine des e-mails réglé (variable FLO_EMAIL_DOMAIN sur Vercel, après la migration 0012).
   const domain = process.env.FLO_EMAIL_DOMAIN;
   const { data: mail } = domain ? await sb.from("organizations").select("email_alias, inbound_notice, inbound_notice_at").eq("id", org.id).single() : { data: null };
@@ -41,6 +41,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
             <Field label="Nom de l’entreprise" name="name" defaultValue={org.name} minLength={2} maxLength={120} required />
             <Field label="Métier" name="trade" defaultValue={data?.trade ?? ""} maxLength={80} placeholder="Plombier, électricien…" />
             <div className="sm:col-span-2"><Field label="Adresse" name="address" defaultValue={data?.address ?? ""} maxLength={300} /></div>
+            <Field label="SIRET (affiché sur les devis et les bons)" name="siret" defaultValue={data?.siret ?? ""} inputMode="numeric" pattern="[0-9 ]{14,17}" maxLength={17} placeholder="14 chiffres" />
           </fieldset>
           {canEdit ? <button className={primaryBtn}>Enregistrer</button> : <p className="text-xs text-muted">Seuls le propriétaire et les administrateurs peuvent modifier l’entreprise.</p>}
         </form>

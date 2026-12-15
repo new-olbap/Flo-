@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, MapPin, Phone, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Check, FileSignature, MapPin, Phone, RotateCcw, X } from "lucide-react";
 import Card from "@/components/Card";
-import { Notice, secondaryBtn } from "@/components/ui";
+import SignaturePad from "@/components/SignaturePad";
+import { quand } from "@/components/Document";
+import { Field, Notice, TextArea, primaryBtn, secondaryBtn } from "@/components/ui";
 import { fmt } from "@/lib/dates";
 import { isUuid } from "@/lib/form";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getSession } from "@/lib/supabase/server";
 import { getTeam } from "@/lib/team";
-import { setAppointmentStatus } from "../actions";
+import { saveIntervention, setAppointmentStatus } from "../actions";
 import AppointmentForm from "../AppointmentForm";
 import { formOptions } from "../options";
 import { STATUS_LABEL, type AgendaRow, type Status } from "../types";
@@ -32,7 +34,11 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
   const { data } = await sb.rpc("agenda", { p_id: id });
   const a = (data as AgendaRow[] | null)?.[0];
   if (!a) notFound();
-  const [opts, team] = await Promise.all([formOptions(sb), getTeam(sb)]);
+  const [opts, team, { data: bon }, session] = await Promise.all([
+    formOptions(sb), getTeam(sb),
+    sb.from("interventions").select("signer_name, signed_at").eq("appointment_id", id).maybeSingle(),
+    getSession(),
+  ]);
   // Client ou prestation archivés depuis : on les garde dans les listes pour ce rendez-vous.
   if (a.customer_id && !opts.customers.some(([v]) => v === a.customer_id)) opts.customers.push([a.customer_id, `${a.customer_name} (archivé)`]);
   if (a.service_id && !opts.services.some(([v]) => v === a.service_id)) opts.services.push([a.service_id, `${a.service_name} (archivée)`]);
@@ -57,7 +63,7 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
             </p>
             <p className="text-sm text-muted">Avec {a.staff_name || "—"}</p>
           </div>
-          <span className={`px-2 py-1 text-xs font-semibold ${a.status === "pending" ? "bg-accent-2 text-black" : a.status === "confirmed" ? "bg-ink text-bg" : "bg-surface text-muted"}`}>
+          <span className={`px-2 py-1 text-xs font-semibold ${a.status === "pending" ? "bg-accent-2 text-white" : a.status === "confirmed" ? "bg-ink text-bg" : "bg-surface text-muted"}`}>
             {STATUS_LABEL[a.status]}
           </span>
         </div>
@@ -76,6 +82,27 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
           {a.status === "cancelled" && <StatusButton id={a.id} status="confirmed" label="Rétablir" icon={<RotateCcw size={16} aria-hidden />} />}
         </div>
       </Card>
+
+      {(bon || a.status !== "cancelled") && (
+        <Card className="space-y-4">
+          <h2 className="flex items-center gap-2 font-semibold"><FileSignature size={18} aria-hidden /> Bon d’intervention</h2>
+          {bon ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm">Signé par {bon.signer_name}, le {quand(bon.signed_at, session!.organization!.timezone)}.</p>
+              <Link href={`/agenda/${a.id}/bon`} className={secondaryBtn}>Voir et imprimer le bon</Link>
+            </div>
+          ) : (
+            <form action={saveIntervention} className="space-y-4">
+              <input type="hidden" name="id" value={a.id} />
+              <TextArea label="Travaux réalisés" name="report" rows={4} maxLength={4000} required placeholder="Ex. Remplacement du groupe de sécurité, contrôle de l’étanchéité, essais OK." />
+              <Field label="Nom de la personne qui signe" name="signer" defaultValue={a.customer_name ?? ""} maxLength={120} required />
+              <SignaturePad name="signature" />
+              <p className="text-xs text-muted">Une fois enregistré, le bon ne peut plus être modifié.</p>
+              <button className={primaryBtn}>Enregistrer le bon signé</button>
+            </form>
+          )}
+        </Card>
+      )}
 
       <Card className="space-y-4">
         <h2 className="font-semibold">Déplacer ou modifier</h2>
