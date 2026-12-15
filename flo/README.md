@@ -98,3 +98,10 @@ La session du visiteur est marquée « visite » : la base refuse alors tout ajo
 2. **Vercel** : variables `DEMO_EMAIL` et `DEMO_PASSWORD` (celles de `.env.local`), puis Redeploy.
 
 shortcut: un visiteur très technique peut encore changer le mot de passe du compte de démo par l'API d'authentification de Supabase (hors de la base). Si `/demo` affiche « La démo n'est pas disponible », remettre le mot de passe dans Supabase > Authentication > Users.
+
+## Tournée du jour (aucune migration)
+
+Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe) dans l'ordre des horaires, avec l'itinéraire complet dans Google Maps (départ et retour à l'adresse de l'entreprise, 9 arrêts au plus), un lien Waze par arrêt, les kilomètres à vol d'oiseau et un ordre de passage plus court quand il fait gagner au moins 2 km.
+
+- Les adresses sont placées sur la carte par le géocodage gratuit de l'IGN (`data.geopf.fr`), sans clé ; chaque réponse est gardée 30 jours en cache. Rien n'est ajouté en base.
+- Vérifier les calculs : `node --experimental-strip-types src/lib/tournee.check.mjs` doit afficher `OK : tournée`.

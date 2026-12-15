@@ -1,12 +1,13 @@
 import {
   LayoutDashboard, CalendarDays, Users, Inbox, BellRing, Link2, UsersRound, Wrench,
-  BarChart3, Settings, CreditCard,
+  BarChart3, Settings, CreditCard, Route,
 } from "lucide-react";
 
 // Pages du cahier des charges (section 4). href "/" = dashboard. ownerOnly = réservé au propriétaire.
 export const NAV = [
   { href: "/", label: "Tableau de bord", icon: LayoutDashboard, desc: "" },
   { href: "/agenda", label: "Agenda", icon: CalendarDays, desc: "Créer, déplacer, modifier, annuler ou confirmer un RDV." },
+  { href: "/tournee", label: "Tournée", icon: Route, desc: "Les rendez-vous du jour dans l’ordre, avec l’itinéraire." },
   { href: "/clients", label: "Clients", icon: Users, desc: "Ajouter, rechercher, modifier, archiver un client." },
   { href: "/prestations", label: "Prestations", icon: Wrench, desc: "Vos services, leur durée et leur prix." },
   { href: "/demandes", label: "Demandes", icon: Inbox, desc: "Qualifier, attribuer, accepter ou refuser une demande." },
