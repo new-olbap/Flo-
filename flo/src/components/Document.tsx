@@ -1,5 +1,5 @@
 // Morceaux communs aux documents imprimables (bon d'intervention, devis).
-export type Org = { name: string; address: string | null; siret: string | null; trade: string | null };
+export type Org = { name: string; address: string | null; siret: string | null; trade: string | null; insurance?: string | null };
 
 export function Entete({ org, titre, sousTitre }: { org: Org; titre: string; sousTitre: string }) {
   return (
@@ -9,6 +9,7 @@ export function Entete({ org, titre, sousTitre }: { org: Org; titre: string; sou
         {org.trade && <p>{org.trade}</p>}
         {org.address && <p>{org.address}</p>}
         {org.siret && <p>SIRET {org.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4")}</p>}
+        {org.insurance && <p>Assurance : {org.insurance}</p>}
       </div>
       <div className="text-right">
         <p className="text-2xl font-black">{titre}</p>
