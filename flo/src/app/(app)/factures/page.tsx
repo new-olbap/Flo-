@@ -5,15 +5,16 @@ import { fmt, todayIn } from "@/lib/dates";
 import { euros, totaux, type Ligne } from "@/lib/devis";
 import { createClient, getSession } from "@/lib/supabase/server";
 
-type Row = { id: string; number: number; title: string; lines: Ligne[]; tva_pct: number; buyer: { name: string | null }; issued_on: string; due_on: string; paid_on: string | null };
+type Row = { id: string; number: number; title: string; lines: Ligne[]; tva_pct: number; buyer: { name: string | null }; issued_on: string; due_on: string; paid_on: string | null; credit_for?: string | null };
 
 export default async function Factures({ searchParams }: { searchParams: Promise<{ erreur?: string; info?: string }> }) {
   const sp = await searchParams;
   const today = todayIn((await getSession())!.organization!.timezone);
   const sb = await createClient();
-  const { data } = await sb.from("invoices").select("id, number, title, lines, tva_pct, buyer, issued_on, due_on, paid_on").order("number", { ascending: false }).limit(300);
+  const { data } = await sb.from("invoices").select("*").order("number", { ascending: false }).limit(300);
   const rows = (data ?? []) as Row[];
-  const du = rows.filter((f) => !f.paid_on).reduce((s, f) => s + totaux(f.lines, f.tva_pct).ttc, 0);
+  const annulees = new Set(rows.map((f) => f.credit_for).filter(Boolean));
+  const du = rows.filter((f) => !f.paid_on && !f.credit_for && !annulees.has(f.id)).reduce((s, f) => s + totaux(f.lines, f.tva_pct).ttc, 0);
 
   return (
     <main className="space-y-5">
@@ -28,7 +29,7 @@ export default async function Factures({ searchParams }: { searchParams: Promise
         <Card className="p-0">
           <ul className="divide-y divide-line">
             {rows.map((f) => {
-              const retard = !f.paid_on && f.due_on < today;
+              const etat = f.credit_for ? "Avoir" : annulees.has(f.id) ? "Annulée" : f.paid_on ? "Payée" : f.due_on < today ? "En retard" : "À payer";
               return (
                 <li key={f.id}>
                   <Link href={`/factures/${f.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 hover:bg-black/[0.03]">
@@ -37,10 +38,8 @@ export default async function Factures({ searchParams }: { searchParams: Promise
                       <span className="block truncate font-semibold">{f.title}</span>
                       <span className="block text-sm text-muted">{f.buyer.name ?? "—"} · {fmt(f.issued_on, { day: "numeric", month: "short", year: "numeric" })}</span>
                     </span>
-                    <span className="font-semibold">{euros(totaux(f.lines, f.tva_pct).ttc)}</span>
-                    <span className={`px-2 py-0.5 text-xs font-semibold ${f.paid_on ? "bg-ink text-bg" : retard ? "bg-accent-2 text-white" : "bg-surface text-muted"}`}>
-                      {f.paid_on ? "Payée" : retard ? "En retard" : "À payer"}
-                    </span>
+                    <span className="font-semibold">{f.credit_for && "− "}{euros(totaux(f.lines, f.tva_pct).ttc)}</span>
+                    <span className={`px-2 py-0.5 text-xs font-semibold ${etat === "Payée" ? "bg-ink text-bg" : etat === "En retard" ? "bg-accent-2 text-white" : "bg-surface text-muted"}`}>{etat}</span>
                   </Link>
                 </li>
               );
