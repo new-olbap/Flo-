@@ -28,6 +28,7 @@ export default function Confidentialite() {
       <ul>
         <li>Compte et données de l’entreprise : tant que le compte est actif, puis supprimés avec le compte.</li>
         <li>Clients du professionnel : tant que le professionnel les conserve ; il peut les supprimer à tout moment. Pour les prospects sans relation commerciale, la CNIL recommande 3 ans au plus après le dernier contact.</li>
+        <li>Factures : 10 ans après leur émission (obligation comptable), même si le client est supprimé ; seuls son nom et son adresse y figurent.</li>
         <li><A>durée de conservation des sauvegardes</A></li>
       </ul>
       <h2>Cookies</h2>

@@ -29,7 +29,7 @@ export async function updateOrganization(fd: FormData) {
   const review = str(fd, "google_review_url", 300);
   if (review && !/^https:\/\/\S{4,}$/.test(review)) go("/parametres", "erreur", "Le lien d’avis Google doit commencer par https://");
   const avis = fd.has("avis_options") ? { google_review_url: review || null } : {};
-  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null, ...rdv, ...avis, ...(fd.has("siret") ? { siret: siret || null } : {}) }).eq("id", id).select("id");
+  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null, ...rdv, ...avis, ...(fd.has("siret") ? { siret: siret || null } : {}), ...(fd.has("insurance") ? { insurance: str(fd, "insurance", 300) || null } : {}) }).eq("id", id).select("id");
   if (!data?.length) go("/parametres", "erreur", "Modification impossible.");
   go("/parametres", "info", "Entreprise mise à jour.");
 }

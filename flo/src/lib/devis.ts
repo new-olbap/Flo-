@@ -31,3 +31,7 @@ export function lireLignes(get: (k: string) => string): Ligne[] | string {
   }
   return out.length ? out : "Ajoutez au moins une ligne.";
 }
+
+// Message envoyé au client (e-mail, SMS, WhatsApp) avec le lien pour lire et signer son devis en ligne.
+export const texteDevis = (d: { number: number; title: string; lines: Ligne[]; tva_pct: number; org: string }, lien: string) =>
+  `Bonjour, voici le devis n° ${d.number} de ${d.org} (${d.title}, ${euros(totaux(d.lines, d.tva_pct).ttc)}). Vous pouvez le lire et le signer en ligne : ${lien}`;
