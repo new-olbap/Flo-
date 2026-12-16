@@ -181,5 +181,13 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 2. Paramètres > Entreprise : renseigner l’**assurance** (décennale ou RC pro : obligatoire sur les devis et factures du bâtiment).
 
 - **Devis signé en ligne** : sur un devis en attente, « Envoyer au client » (lien à copier, e-mail, SMS, WhatsApp). Le client ouvre `/d/<jeton>` sans compte, lit le devis et signe « Bon pour accord » au doigt ; le devis passe en « Accepté · signé ». Un devis expiré, refusé ou de la démo ne se signe pas en ligne. E-mail et SMS passent par Brevo (voir migration 0014) ; sans Brevo, le lien et WhatsApp marchent quand même.
-- **Factures** (menu Factures) : « Créer la facture » sur un devis accepté. Numéros 1, 2, 3… sans trou, vendeur et client recopiés à l’émission, puis plus rien ne change sauf la date de paiement ; pas de suppression (une erreur se corrige par un avoir, à faire hors de Flo pour l’instant). Mentions : échéance, pénalités de retard, indemnité de 40 € (clients pros), pas d’escompte, TVA ou art. 293 B. Supprimer un client garde ses factures (10 ans), avec son nom recopié.
+- **Factures** (menu Factures) : « Créer la facture » sur un devis accepté. Numéros 1, 2, 3… sans trou, vendeur et client recopiés à l’émission, puis plus rien ne change sauf la date de paiement ; pas de suppression (une erreur se corrige par un avoir, voir migration 0022). Mentions : échéance, pénalités de retard, indemnité de 40 € (clients pros), pas d’escompte, TVA ou art. 293 B. Supprimer un client garde ses factures (10 ans), avec son nom recopié.
 - **Facturation électronique** : les micro-entreprises devront émettre leurs factures par une plateforme agréée à partir de septembre 2027 ; d’ici là, le PDF de Flo suffit. À brancher avant cette date.
+
+## Avoirs, factures envoyées au client, alerte de signature (migration 0022)
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0022_avoirs_factures_en_ligne.sql`, puis le test `supabase/tests/avoirs.sql` : doit afficher `OK : avoirs et alertes vérifiés`.
+
+- **Avoir** : sur une facture, « Annuler cette facture par un avoir » (taper ANNULER). Flo crée l’avoir (numéro suivant, mêmes lignes, « Annulation de la facture n° X »), la facture passe « Annulée » et le devis peut être refacturé. Pas d’avoir partiel : annuler puis refaire la bonne facture.
+- **Envoyer la facture** : lien à copier, e-mail, SMS ou WhatsApp. Le client ouvre `/f/<jeton>` sans compte et l’enregistre en PDF.
+- **Alerte « devis signé »** : quand un client signe en ligne, le propriétaire et les administrateurs reçoivent un e-mail. Il faut `CRON_SECRET` (Vercel, même valeur que dans la base, voir migration 0014) et Brevo ; sinon, le devis signé se voit seulement dans Devis.
