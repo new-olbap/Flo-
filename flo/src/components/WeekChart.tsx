@@ -33,12 +33,12 @@ export default function WeekChart({ data }: { data: DayStat[] }) {
           <XAxis dataKey="short" axisLine={false} tickLine={false} interval={period === 7 ? 0 : 4} tick={{ fill: "var(--muted)", fontSize: 12 }} />
           <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={24} tick={{ fill: "var(--muted)", fontSize: 12 }} />
           <Tooltip
-            cursor={{ fill: "rgb(255 255 255 / 0.06)" }}
+            cursor={{ fill: "rgb(0 0 0 / 0.04)" }}
             labelFormatter={(_, p) => (p?.[0]?.payload as DayStat | undefined)?.long ?? ""}
-            contentStyle={{ borderRadius: 0, border: "1px solid rgb(255 255 255 / .12)", background: "#141414", color: "#f5f5f5" }}
+            contentStyle={{ borderRadius: 0, border: "1px solid rgb(0 0 0 / .12)", background: "#ffffff", color: "#111111" }}
           />
           <Bar dataKey="rdv" name="Rendez-vous" fill="var(--accent)" radius={0} className="cursor-pointer" animationDuration={500} />
-          <Bar dataKey="annules" name="Annulés" fill="#3a3a3a" radius={0} className="cursor-pointer" animationDuration={500} />
+          <Bar dataKey="annules" name="Annulés" fill="#d4d4d4" radius={0} className="cursor-pointer" animationDuration={500} />
         </BarChart>
       </ResponsiveContainer>
       <p className="mt-1 text-xs text-muted">Cliquez sur une barre pour ouvrir la journée dans l’agenda.</p>

@@ -23,7 +23,7 @@ export default function MiniCalendar({ today, busyDays }: { today: string; busyD
               key={d}
               href={`/agenda?vue=jour&date=${d}`}
               aria-label={`${fmt(d, { weekday: "long", day: "numeric", month: "long" })}${busyDays.has(d) ? ", rendez-vous prévus" : ""}`}
-              className={`relative grid aspect-square place-items-center text-sm transition-colors ${isToday ? "bg-accent-2 font-bold text-black" : "hover:bg-white/10"}`}
+              className={`relative grid aspect-square place-items-center text-sm transition-colors ${isToday ? "bg-accent-2 font-bold text-white" : "hover:bg-black/5"}`}
             >
               {Number(d.slice(8))}
               {busyDays.has(d) && !isToday && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-accent-2" />}

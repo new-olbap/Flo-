@@ -24,6 +24,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
     sb.from("profiles").select("morning_digest").eq("id", session.user.id).maybeSingle(),
   ]);
   const { data: avis } = await sb.from("organizations").select("google_review_url").eq("id", org.id).maybeSingle(); // migration 0015
+  const { data: legal } = await sb.from("organizations").select("siret").eq("id", org.id).maybeSingle(); // migration 0020
   // Agenda existant connecté (migration 0017) : une erreur (table absente) cache la section.
   const ext = await sb.from("calendar_sources").select("url, last_sync, last_error, busy_count").eq("user_id", session.user.id).maybeSingle();
   const agendaExt = ext.error ? undefined : ext.data;
@@ -68,6 +69,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
             <Field label="Nom de l’entreprise" name="name" defaultValue={org.name} minLength={2} maxLength={120} required />
             <Field label="Métier" name="trade" defaultValue={data?.trade ?? ""} maxLength={80} placeholder="Plombier, électricien…" />
             <div className="sm:col-span-2"><Field label="Adresse" name="address" defaultValue={data?.address ?? ""} maxLength={300} /></div>
+            {legal && <Field label="SIRET (affiché sur les devis et les bons)" name="siret" defaultValue={legal.siret ?? ""} inputMode="numeric" pattern="[0-9 ]{14,17}" maxLength={17} placeholder="14 chiffres" />}
             {rdv && (<>
               <input type="hidden" name="rdv_options" value="1" />
               <Field label="Téléphone de l’entreprise (donné aux clients dans les SMS)" name="phone" type="tel" defaultValue={rdv.phone ?? ""} maxLength={30} autoComplete="tel" />

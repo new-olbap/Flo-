@@ -7,7 +7,7 @@ export default function Shape3D({ size = 22 }: { size?: number }) {
     <span aria-hidden className="inline-block [perspective:240px]" style={{ width: size, height: size }}>
       <span className="relative block h-full w-full [transform-style:preserve-3d] [transform:rotateX(-25deg)_rotateY(35deg)] motion-safe:animate-tumble">
         {FACES.map((t) => (
-          <span key={t} className="absolute inset-0 border-[1.5px] border-ink/90 bg-white/[0.04]" style={{ transform: `${t} translateZ(${size / 2}px)` }} />
+          <span key={t} className="absolute inset-0 border-[1.5px] border-ink/90 bg-black/[0.04]" style={{ transform: `${t} translateZ(${size / 2}px)` }} />
         ))}
       </span>
     </span>

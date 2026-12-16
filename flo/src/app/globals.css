@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
-/* FLO — noir et blanc + une seule couleur d'accent. Changer --accent-2 suffit à essayer une autre couleur. */
+/* FLO — fond blanc, texte noir + une seule couleur d'accent. Changer --accent-2 suffit à essayer une autre couleur. */
 :root {
-  color-scheme: dark; /* listes déroulantes, barres de défilement… en sombre */
-  --bg: #0a0a0a;
-  --ink: #f5f5f5;          /* texte principal */
-  --muted: #a3a3a3;        /* texte secondaire */
-  --accent: #f5f5f5;       /* remplissages (graphique) */
-  --accent-ink: #f5f5f5;   /* liens */
-  --accent-2: #ff5a1f;     /* accent : urgent, aujourd'hui (à choisir) */
-  --surface: rgb(255 255 255 / 0.05);
-  --line: rgb(255 255 255 / 0.12);
-  --glass: rgb(255 255 255 / 0.04);
-  --glass-border: rgb(255 255 255 / 0.09);
+  color-scheme: light;
+  --bg: #ffffff;
+  --ink: #111111;          /* texte principal */
+  --muted: #6b7280;        /* texte secondaire */
+  --accent: #111111;       /* remplissages (graphique) */
+  --accent-ink: #111111;   /* liens */
+  --accent-2: #c2410c;     /* accent : urgent, aujourd'hui — orange assez foncé pour se lire sur blanc */
+  --surface: rgb(0 0 0 / 0.03);
+  --line: rgb(0 0 0 / 0.1);
+  --glass: #ffffff;
+  --glass-border: rgb(0 0 0 / 0.1);
 }
 
 @theme inline {
@@ -39,7 +39,7 @@ body {
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border-radius: 0;
-  box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.8);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
 }
 
 @theme {
@@ -53,7 +53,7 @@ body {
 /* Survol discret des éléments cliquables (listes, agenda) */
 @utility lift {
   transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-  &:hover { border-color: rgb(255 255 255 / 0.22); background-color: rgb(255 255 255 / 0.08); }
+  &:hover { border-color: rgb(0 0 0 / 0.2); background-color: rgb(0 0 0 / 0.03); }
   @media (prefers-reduced-motion: no-preference) {
     &:hover { transform: translateY(-2px); }
   }
@@ -63,3 +63,6 @@ body {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Bons et devis : marges de la page imprimée / du PDF. */
+@page { margin: 15mm; }

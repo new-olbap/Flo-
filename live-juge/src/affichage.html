@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Juge du live</title>
+<style>
+  /* Couleurs animables : le fond glisse d'une ambiance à l'autre. */
+  @property --fond { syntax: '<color>'; inherits: true; initial-value: #0d0d14; }
+  @property --halo { syntax: '<color>'; inherits: true; initial-value: #2a1f4a; }
+  @property --accent { syntax: '<color>'; inherits: true; initial-value: #ff2d75; }
+
+  /* Une ambiance par étiquette : change les couleurs ici. */
+  body                                { --fond: #0d0d14; --halo: #2a1f4a; --accent: #ff2d75; }
+  body[data-etiquette="PNJ"]          { --fond: #141414; --halo: #3a3a3a; --accent: #9e9e9e; }
+  body[data-etiquette="random"]       { --fond: #12151c; --halo: #2e3646; --accent: #8a93a6; }
+  body[data-etiquette="floko"]        { --fond: #1a1206; --halo: #5c3d0a; --accent: #ff9f1c; }
+  body[data-etiquette="LTN"]          { --fond: #061a19; --halo: #0f4f4b; --accent: #2ec4b6; }
+  body[data-etiquette="HTN"]          { --fond: #120a24; --halo: #3d1f7a; --accent: #b388ff; }
+  body[data-etiquette="UHQ"]          { --fond: #1e1f22; --halo: #5865f2; --accent: #ffffff; } /* style Discord */
+  body[data-etiquette="True Adam"]    { --fond: #140d00; --halo: #b8860b; --accent: #ffd166; }
+
+  :root { --texte: #ffffff; --doux: rgba(255, 255, 255, 0.6); --or: #ffd166; --verre: rgba(0, 0, 0, 0.35); }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1080px; height: 1920px; padding: 60px; overflow: hidden;
+    color: var(--texte); font-family: "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 22%, var(--halo), transparent 65%), var(--fond);
+    transition: --fond 0.8s, --halo 0.8s, --accent 0.8s;
+    display: flex; flex-direction: column; gap: 44px;
+  }
+  /* ---------- Cadres : verre fumé + bordure lumineuse qui tourne + badge titre ---------- */
+  @property --angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .carte {
+    position: relative; border-radius: 36px; padding: 56px 40px 40px; backdrop-filter: blur(14px);
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.5) 45%);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 50px color-mix(in srgb, var(--halo) 40%, transparent);
+  }
+  .carte::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 4px; pointer-events: none;
+    background: conic-gradient(from var(--angle), var(--accent), transparent 25%, var(--halo) 50%, transparent 75%, var(--accent));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: cadre 6s linear infinite;
+  }
+  @keyframes cadre { to { --angle: 360deg; } }
+  .carte::after {
+    content: attr(data-titre); position: absolute; top: -28px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+    padding: 10px 36px; border-radius: 999px; background: var(--accent); color: #0b0b12;
+    font-size: 30px; font-weight: 900; letter-spacing: 6px; box-shadow: 0 0 30px var(--accent);
+  }
+
+  #juge { flex-shrink: 0; text-align: center; min-height: 780px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #juge img { width: 260px; height: 260px; border-radius: 50%; object-fit: cover; border: 8px solid var(--accent); box-shadow: 0 0 60px var(--halo); }
+  #juge .pseudo { font-size: 50px; font-weight: 700; margin-top: 24px; }
+  #juge .etiquette { font-size: 140px; font-weight: 900; color: var(--accent); line-height: 1.1; margin: 16px 0 24px; text-shadow: 0 0 40px var(--halo); animation: pop 0.6s cubic-bezier(.2, 1.6, .4, 1); }
+  #juge .verdict { font-size: 40px; line-height: 1.3; }
+  #juge .attente { font-size: 56px; color: var(--doux); }
+  @keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* True Adam : l'étiquette brille. */
+  body[data-etiquette="True Adam"] #juge .etiquette { animation: pop 0.6s cubic-bezier(.2, 1.6, .4, 1), brille 1.6s ease-in-out infinite alternate; }
+  @keyframes brille { to { text-shadow: 0 0 20px #fff, 0 0 80px var(--accent); } }
+
+  /* ---------- Décor : objets 3D qui flottent derrière les cartes ---------- */
+  body > section { position: relative; z-index: 1; }
+  #decor { position: fixed; inset: 0; z-index: 0; overflow: hidden; perspective: 900px; pointer-events: none; }
+  .objet { position: absolute; bottom: -320px; animation: monte linear infinite; }
+  .objet img { width: 100%; animation: tourne ease-in-out infinite alternate; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)); }
+  .objet.loin img { filter: blur(3px); opacity: 0.45; }
+  @keyframes monte { to { transform: translateY(-2400px); } }
+  @keyframes tourne { from { transform: rotateY(-40deg) rotateZ(-12deg); } to { transform: rotateY(40deg) rotateZ(12deg); } }
+
+  /* True Adam : rayons dorés qui tournent. */
+  body::before {
+    content: ''; position: fixed; inset: -50%; z-index: 0; opacity: 0; transition: opacity 0.8s;
+    background: repeating-conic-gradient(rgba(255, 209, 102, 0.13) 0 8deg, transparent 8deg 16deg);
+    animation: rayons 30s linear infinite;
+  }
+  body[data-etiquette="True Adam"]::before { opacity: 1; }
+  @keyframes rayons { to { transform: rotate(360deg); } }
+
+  /* floko : la carte tremble. PNJ : la PDP passe en gris. */
+  body[data-etiquette="floko"] #juge { animation: secoue 0.4s 3; }
+  @keyframes secoue { 25% { transform: translateX(-18px) rotate(-1deg); } 75% { transform: translateX(18px) rotate(1deg); } }
+  body[data-etiquette="PNJ"] #juge img { filter: grayscale(1); }
+
+  /* ---------- Entrée de l'étiquette, différente pour chacune ---------- */
+  body[data-etiquette="UHQ"] #juge .etiquette { /* texte en relief 3D qui bascule */
+    color: #fff;
+    text-shadow: 0 2px 0 #c7cbff, 0 4px 0 #aab0ff, 0 6px 0 #8e96ff, 0 8px 0 #737cf5, 0 10px 0 #5865f2, 0 12px 0 #4752c4, 0 18px 30px rgba(0, 0, 0, 0.6), 0 0 60px var(--halo);
+    animation: bascule 0.9s cubic-bezier(.2, 1.4, .4, 1), flotte3d 3s 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes bascule { from { transform: perspective(700px) rotateX(100deg) scale(0.5); opacity: 0; } }
+  @keyframes flotte3d { from { transform: perspective(700px) rotateY(-14deg); } to { transform: perspective(700px) rotateY(14deg); } }
+  body[data-etiquette="PNJ"] #juge .etiquette { animation: glitch 0.25s steps(2) 6; }
+  @keyframes glitch {
+    0% { transform: translate(-8px, 2px) skewX(12deg); text-shadow: 6px 0 #ff004c, -6px 0 #00e5ff; }
+    100% { transform: translate(8px, -2px) skewX(-12deg); text-shadow: -6px 0 #ff004c, 6px 0 #00e5ff; }
+  }
+  body[data-etiquette="floko"] #juge .etiquette { animation: gelee 1s ease-out; }
+  @keyframes gelee { 0% { transform: scale(0); } 30% { transform: scale(1.35, 0.7); } 45% { transform: scale(0.8, 1.25); } 60% { transform: scale(1.15, 0.9); } 75% { transform: scale(0.95, 1.05); } 100% { transform: scale(1); } }
+  body[data-etiquette="random"] #juge .etiquette { animation: toupie 1s ease-out; }
+  @keyframes toupie { from { transform: perspective(700px) rotateY(720deg) scale(0.4); opacity: 0; } }
+  body[data-etiquette="LTN"] #juge .etiquette { animation: degonfle 1.2s ease-in forwards; }
+  @keyframes degonfle { from { transform: translateY(-80px) scale(1.2); opacity: 0; } to { transform: translateY(6px) rotate(-3deg) scale(0.95); } }
+  body[data-etiquette="HTN"] #juge .etiquette { animation: pop 0.6s cubic-bezier(.2, 1.6, .4, 1), flamme 0.18s 0.6s ease-in-out infinite alternate; }
+  @keyframes flamme { from { text-shadow: 0 0 20px #ff7a00, 0 -10px 40px #ff3d00; } to { text-shadow: 0 0 35px #ffb300, 0 -20px 60px #ff6d00; } }
+  body[data-etiquette="True Adam"] #juge .etiquette { font-size: 150px; }
+
+  /* True Adam : une couronne tombe sur la PDP et y reste. */
+  #juge .scan .couronne {
+    position: absolute; top: -60px; left: 62%; width: 180px; height: auto; border: none; border-radius: 0; box-shadow: none;
+    transform: rotate(22deg); filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6));
+    animation: couronne 0.9s 0.3s cubic-bezier(.3, 1.6, .5, 1) backwards;
+  }
+  @keyframes couronne { from { transform: translateY(-500px) rotate(80deg); opacity: 0; } }
+
+  /* ---------- Révélation plein écran (quelques secondes, au-dessus de tout) ---------- */
+  #effet { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+  #effet > * { position: absolute; }
+  .onde { width: 200px; height: 200px; border-radius: 50%; border: 14px solid var(--accent); box-shadow: 0 0 60px var(--accent); transform: translate(-50%, -50%) scale(0); animation: onde 1.1s ease-out forwards; }
+  @keyframes onde { to { transform: translate(-50%, -50%) scale(10); opacity: 0; border-width: 2px; } }
+  .eclat { width: var(--t); transform: translate(-50%, -50%); filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5)); animation: eclat 1.6s cubic-bezier(.1, .8, .3, 1) forwards; }
+  @keyframes eclat { to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(0.3); opacity: 0; } }
+  .flash { inset: 0; background: var(--accent); animation: flash 0.7s ease-out forwards; }
+  @keyframes flash { from { opacity: 0.85; } to { opacity: 0; } }
+  .statique { inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.14) 0 3px, transparent 3px 8px); animation: statique 1s steps(8) forwards; }
+  @keyframes statique { 0%, 100% { opacity: 0; } 15%, 55% { opacity: 1; transform: translateY(-6px); } 35%, 75% { opacity: 0.6; transform: translateY(6px); } }
+  .heros { width: 440px; left: 50%; top: 45%; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.6)); opacity: 0; }
+  .heros-UHQ { animation: heros-uhq 2.2s ease-in-out; }
+  @keyframes heros-uhq {
+    0% { opacity: 1; transform: translate(-50%, -50%) perspective(800px) rotateY(0) scale(0); }
+    45% { opacity: 1; transform: translate(-50%, -50%) perspective(800px) rotateY(540deg) scale(1.3); }
+    75% { opacity: 1; transform: translate(-50%, -50%) perspective(800px) rotateY(720deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -260%) perspective(800px) rotateY(900deg) scale(0.4); }
+  }
+  .heros-TrueAdam { animation: heros-adam 2.4s ease-out; }
+  @keyframes heros-adam {
+    0% { opacity: 1; transform: translate(-50%, -50%) perspective(800px) rotateY(0) scale(0); filter: drop-shadow(0 0 0 #ffd166); }
+    50% { opacity: 1; transform: translate(-50%, -50%) perspective(800px) rotateY(360deg) scale(1.5); filter: drop-shadow(0 0 80px #ffd166); }
+    80% { opacity: 1; transform: translate(-50%, -50%) perspective(800px) rotateY(360deg) scale(1.4); }
+    100% { opacity: 0; transform: translate(-50%, -50%) perspective(800px) rotateY(360deg) scale(3); }
+  }
+  .heros-floko { animation: heros-floko 2.4s; }
+  @keyframes heros-floko {
+    0% { opacity: 1; transform: translate(-50%, -400%) rotate(-25deg); }
+    30% { opacity: 1; transform: translate(-50%, -50%) rotate(10deg) scale(1.1, 0.85); }
+    40% { transform: translate(-50%, -80%) rotate(-8deg); }
+    50% { transform: translate(-50%, -50%) rotate(5deg) scale(1.05, 0.95); }
+    75% { opacity: 1; transform: translate(-50%, -50%) rotate(0); }
+    100% { opacity: 1; transform: translate(-50%, 300%) rotate(60deg); }
+  }
+  .heros-PNJ { animation: heros-pnj 1.8s linear; }
+  @keyframes heros-pnj {
+    0% { opacity: 0; transform: translate(-50%, -50%); }
+    10% { opacity: 1; transform: translate(-44%, -50%) skewX(25deg); filter: grayscale(1) drop-shadow(10px 0 0 #ff004c) drop-shadow(-10px 0 0 #00e5ff); }
+    20% { transform: translate(-56%, -50%) skewX(-25deg); }
+    30%, 80% { opacity: 1; transform: translate(-50%, -50%); filter: grayscale(1); }
+    90% { opacity: 1; transform: translate(-50%, -50%) scaleY(0.05) scaleX(1.4); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+  }
+  .heros-random { animation: heros-random 1.8s ease-out; }
+  @keyframes heros-random { 0% { opacity: 1; transform: translate(-320%, -50%) rotate(0); } 100% { opacity: 1; transform: translate(220%, -50%) rotate(1080deg); } }
+  .heros-LTN { top: 88%; width: 300px; animation: heros-ltn 3.2s linear; }
+  @keyframes heros-ltn { 0% { opacity: 1; transform: translate(-280%, -50%) scaleX(-1); } 100% { opacity: 1; transform: translate(180%, -50%) scaleX(-1); } }
+  .heros-HTN { animation: heros-htn 1.8s ease-out; }
+  @keyframes heros-htn { 0% { opacity: 1; transform: translate(-50%, 150%) scale(0.5); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1.8); } }
+
+  /* Chargement : les étiquettes défilent comme une machine à sous, un scanner passe sur la PDP. */
+  #juge.analyse .etiquette { animation: none; color: var(--doux); filter: blur(1px); }
+  #juge .scan { position: relative; }
+  #juge.analyse .scan::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 14px; border-radius: 7px;
+    background: var(--accent); box-shadow: 0 0 30px var(--accent); animation: scan 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes scan { from { top: 0; } to { top: 246px; } }
+  #juge .barre { width: 70%; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+  #juge .barre div { height: 100%; width: 0; background: var(--accent); animation: charge var(--duree) linear forwards; }
+  @keyframes charge { to { width: 100%; } }
+  #juge .analyse-texte { font-size: 40px; color: var(--doux); margin-top: 20px; }
+
+  /* ---------- Vote du chat ---------- */
+  #vote { width: 90%; margin-top: 28px; }
+  #vote .consigne { font-size: 30px; color: var(--doux); margin-bottom: 10px; }
+  #vote .jauge { display: flex; height: 52px; border-radius: 26px; overflow: hidden; font-size: 28px; font-weight: 900; }
+  #vote .jauge div { display: flex; align-items: center; justify-content: center; transition: flex-grow 0.4s; min-width: 110px; white-space: nowrap; }
+  #vote .pour { background: #22c55e; }
+  #vote .contre { background: #ef4444; }
+
+  /* ---------- Hall of Fame (classement de la soirée) ---------- */
+  .hall { width: 100%; display: flex; flex-direction: column; gap: 18px; }
+  .hall li { font-size: 40px; padding: 14px 24px; }
+  .hall .etq { color: var(--c); font-weight: 900; text-shadow: 0 0 20px var(--c); }
+  #juge .hall img.pdp { width: 84px; height: 84px; border: 4px solid var(--c); box-shadow: 0 0 20px var(--c); }
+  #juge .hall .rang img { width: 60px; height: 60px; border: none; box-shadow: none; border-radius: 0; background: none; }
+  .hall .nom { text-align: left; }
+  .hall-vide { font-size: 44px; color: var(--doux); margin-top: 30px; }
+
+  /* ---------- Compteur de la soirée ---------- */
+  #compteur { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; font-size: 28px; font-weight: 700; margin: -20px 0; }
+  #compteur span { padding: 6px 18px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); border: 2px solid var(--c, rgba(255, 255, 255, 0.2)); color: var(--c, #fff); }
+
+  /* ---------- Bandeau cadeau ---------- */
+  #bandeau {
+    position: fixed; z-index: 3; left: 40px; right: 40px; top: 1380px; padding: 26px 30px; border-radius: 26px;
+    background: linear-gradient(90deg, #ffb703, #fb5607, #ff006e); color: #fff; font-size: 40px; font-weight: 900; text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px #ff006e; transform: scaleX(0); opacity: 0;
+  }
+  #bandeau.actif { animation: bandeau 4.5s cubic-bezier(.2, 1.3, .4, 1) forwards; }
+  @keyframes bandeau {
+    0% { transform: scaleX(0) rotate(-3deg); opacity: 0; }
+    10%, 85% { transform: scaleX(1) rotate(-2deg); opacity: 1; }
+    100% { transform: scaleX(1) translateY(-40px) rotate(-2deg); opacity: 0; }
+  }
+
+  /* La file occupe tout le bas de l'écran : 10 places, même vides. */
+  body > section:last-of-type { flex: 1; display: flex; flex-direction: column; }
+  ol { list-style: none; padding: 0; display: flex; flex-direction: column; justify-content: space-between; flex: 1; }
+  li {
+    display: flex; align-items: center; gap: 22px; font-size: 34px; padding: 6px 20px; border-radius: 20px;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  li:first-child:not(.vide) { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 35%, transparent); }
+  li.vide { opacity: 0.25; background: none; border-style: dashed; }
+  li .rang { width: 60px; color: var(--doux); font-weight: 700; text-align: center; }
+  li .rang img { width: 50px; height: 50px; border-radius: 0; background: none; object-fit: contain; }
+  li img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.1); }
+  li .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .coins { color: var(--or); font-weight: 700; }
+</style>
+</head>
+<body>
+  <div id="decor"></div>
+  <section id="juge" class="carte" data-titre="VERDICT"><div class="attente">Tape !note dans le chat</div></section>
+  <div id="compteur"></div>
+  <section class="carte" data-titre="FILE D'ATTENTE">
+    <ol id="file"></ol>
+  </section>
+  <div id="effet"></div>
+  <div id="bandeau"></div>
+<script>
+  const echap = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const nomTransition = (id) => 'u' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
+  let dernierJuge = '';
+
+  // Objets qui flottent pour chaque étiquette. Un code = un emoji 3D du dossier decor/.
+  // Une image à toi (ex : discord.png) se met dans decor/ ; si elle n'existe pas, elle est ignorée.
+  const DECOR = {
+    '':          ['1f440', '1f31f', '2728', '1f37f', '1f3b0'],
+    '…':         ['1f9e0', '1f3b0', '1f52e', '1f440', '1f4bb'],
+    PNJ:         ['1f916', '1f4a4', '1f5ff', '1f4e6', '1faa8'],
+    random:      ['1f3b2', '2753', '1fae5', '1f954', '1f300', '1fae4'],
+    floko:       ['1f921', '1f4a9', '1fae0', '1f913', '1f974', '1f648', '1f9fb'],
+    LTN:         ['1f642', '1f9c3', '1f40c', '1f4c9', '1f35e', '1f610'],
+    HTN:         ['1f525', '26a1', '1f60e', '1f52e', '1f49c', '1f4aa', '1f3af'],
+    UHQ:         ['1f3ae', '1f3a7', '1f47e', '1f4ac', '1f579-fe0f', '1f4bb', '1f576-fe0f', '1f5a4', 'discord.png', 'discord.png'],
+    'True Adam': ['1f451', '1f48e', '1f3c6', '2728', '1f4b0', '1f947', '1f680', '1f4af', '1fa99', '1f985'],
+  };
+  const ETIQUETTES = Object.keys(DECOR).filter((e) => e.length > 1);
+  let roulette = null;
+  let decorActuel = null;
+
+  function decor(etiquette) {
+    const liste = DECOR[etiquette] ?? DECOR[''];
+    if (liste === decorActuel) return;
+    decorActuel = liste;
+    const hasard = (min, max) => min + Math.random() * (max - min);
+    document.getElementById('decor').innerHTML = Array.from({ length: 18 }, (_, i) => {
+      const nom = liste[i % liste.length];
+      const loin = Math.random() < 0.4;
+      const taille = loin ? hasard(60, 110) : hasard(120, 220);
+      const duree = loin ? hasard(16, 24) : hasard(9, 15);
+      return `<div class="objet${loin ? ' loin' : ''}" style="left:${hasard(-5, 95)}%;width:${taille}px;animation-duration:${duree}s;animation-delay:-${hasard(0, duree)}s">
+        <img src="decor/${nom.includes('.') ? nom : nom + '.webp'}" alt="" onerror="this.parentNode.remove()"
+             style="animation-duration:${hasard(2, 4)}s;animation-delay:-${hasard(0, 4)}s"></div>`;
+    }).join('');
+  }
+  decor('');
+
+  // ---------- Sons, fabriqués par le navigateur (pas de fichier audio) ----------
+  // Dans OBS, coche « Contrôler l'audio via OBS » sur la source navigateur pour les entendre.
+  let audio = null;
+  function son(nom) {
+    try { audio ??= new AudioContext(); } catch { return; }
+    const t0 = audio.currentTime;
+    const note = (freq, debut, duree, type = 'sine', vol = 0.2, freqFin) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0 + debut);
+      if (freqFin) o.frequency.exponentialRampToValueAtTime(freqFin, t0 + debut + duree);
+      g.gain.setValueAtTime(0.0001, t0 + debut);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + debut + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+      o.connect(g).connect(audio.destination);
+      o.start(t0 + debut);
+      o.stop(t0 + debut + duree + 0.05);
+    };
+    const bruit = (debut, duree, vol = 0.3, freq = 1000) => {
+      const buf = audio.createBuffer(1, audio.sampleRate * duree, audio.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+      s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
+      s.connect(f).connect(g).connect(audio.destination);
+      s.start(t0 + debut);
+    };
+    ({
+      PNJ: () => { bruit(0, 0.6, 0.4, 3000); note(220, 0.1, 0.7, 'square', 0.12, 40); },                 // grésillement + extinction
+      random: () => [0, 0.11, 0.2, 0.27, 0.32, 0.36].forEach((d) => bruit(d, 0.05, 0.6, 2500)),          // dé qui roule
+      floko: () => { note(330, 0, 0.18, 'sawtooth', 0.2); note(262, 0.2, 0.18, 'sawtooth', 0.2);        // klaxon de clown…
+                     note(294, 0.5, 0.3, 'sawtooth', 0.15); note(277, 0.8, 0.3, 'sawtooth', 0.15); note(262, 1.1, 0.9, 'sawtooth', 0.15, 200); }, // …et trombone triste
+      LTN: () => note(400, 0, 1.3, 'triangle', 0.2, 110),                                                  // ballon qui se dégonfle
+      HTN: () => { bruit(0, 1.2, 0.5, 500); note(150, 0, 1, 'sawtooth', 0.08, 600); },                    // souffle de flamme
+      UHQ: () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * 0.08, 0.3, 'square', 0.12)),   // level up
+      'True Adam': () => { [262, 330, 392, 523].forEach((f) => note(f, 0, 2.5, 'sine', 0.1));            // chœur…
+                           [1047, 1319, 1568, 2093].forEach((f, i) => note(f, 0.3 + i * 0.12, 0.8, 'sine', 0.06)); }, // …et scintillement
+      cadeau: () => { note(988, 0, 0.12, 'square', 0.15); note(1319, 0.1, 0.5, 'square', 0.15); },        // pièce
+    })[nom]?.();
+  }
+
+  // Grand objet 3D qui fait l'animation de révélation de chaque étiquette.
+  const HEROS = { PNJ: '1f916', random: '1f3b2', floko: '1f921', LTN: '1f40c', HTN: '1f525', UHQ: '1f3ae', 'True Adam': '1f3c6' };
+  let finEffet = null;
+
+  function revelation(etiquette) {
+    if (!HEROS[etiquette]) return;
+    son(etiquette);
+    const hasard = (min, max) => min + Math.random() * (max - min);
+    const r = document.querySelector('#juge .scan').getBoundingClientRect();
+    const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+    const liste = DECOR[etiquette].filter((n) => !n.includes('.'));
+    let html = `<div class="onde" style="left:${x}px;top:${y}px"></div>`;
+    if (etiquette === 'UHQ' || etiquette === 'True Adam') html += '<div class="flash"></div>';
+    if (etiquette === 'PNJ') html += '<div class="statique"></div>';
+    // Explosion d'objets 3D qui partent de la PDP.
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * 2 * Math.PI + hasard(-0.2, 0.2);
+      const dist = hasard(380, 760);
+      html += `<img class="eclat" src="decor/${liste[i % liste.length]}.webp" alt=""
+        style="left:${x}px;top:${y}px;--t:${hasard(90, 170)}px;--dx:${Math.cos(angle) * dist}px;--dy:${Math.sin(angle) * dist}px;--r:${hasard(-360, 360)}deg">`;
+    }
+    html += `<img class="heros heros-${etiquette.replace(' ', '')}" src="decor/${HEROS[etiquette]}.webp" alt="">`;
+    const effet = document.getElementById('effet');
+    effet.innerHTML = html;
+    clearTimeout(finEffet);
+    finEffet = setTimeout(() => { effet.innerHTML = ''; }, 3500);
+  }
+
+  const COULEURS = { PNJ: '#9e9e9e', random: '#8a93a6', floko: '#ff9f1c', LTN: '#2ec4b6', HTN: '#b388ff', UHQ: '#8e96ff', 'True Adam': '#ffd166' };
+  const medaille = (i) => (i < 3 ? `<img src="decor/${['1f947', '1f948', '1f949'][i]}.webp" alt="${i + 1}">` : i + 1);
+  let derniereAnnonce; // undefined au chargement : on ne rejoue pas un ancien bandeau
+
+  function hallHtml(hall) {
+    if (!hall.length) return '<div class="attente">Tape !note dans le chat</div>';
+    return `<ol class="hall">${hall.map((m, i) => `
+        <li style="--c:${COULEURS[m.etiquette]}">
+          <span class="rang">${medaille(i)}</span>
+          <img class="pdp" src="${echap(m.avatar)}" alt="">
+          <span class="nom">@${echap(m.pseudo)}</span>
+          <span class="etq">${echap(m.etiquette)}</span>
+        </li>`).join('')}</ol>
+      <div class="hall-vide">Tape !note pour entrer au classement</div>`;
+  }
+
+  function majVote(votes) {
+    const el = document.getElementById('vote');
+    if (!el || !votes) return;
+    const total = votes.pour + votes.contre;
+    const pct = total ? Math.round((votes.pour * 100) / total) : 50;
+    const [pour, contre] = el.querySelectorAll('.jauge div');
+    pour.style.flexGrow = pct;
+    contre.style.flexGrow = 100 - pct;
+    pour.textContent = total ? `👍 ${pct}%` : '👍 1';
+    contre.textContent = total ? `👎 ${100 - pct}%` : '👎 2';
+  }
+
+  function afficher({ enCours, file, suspense = 5000, votes, soiree, annonce, montrerHall }) {
+    const hall = montrerHall || !enCours;
+    // On ne redessine la grande carte que si elle change, sinon les animations repartiraient à chaque vote ou mouvement de la file.
+    const cle = JSON.stringify([hall, hall ? soiree.hall : enCours]);
+    if (cle !== dernierJuge) {
+      dernierJuge = cle;
+      const analyse = !hall && enCours.etiquette === '…';
+      const etiquette = hall ? '' : enCours.etiquette;
+      document.body.dataset.etiquette = etiquette;
+      decor(etiquette);
+      clearInterval(roulette);
+      const juge = document.getElementById('juge');
+      juge.className = 'carte' + (analyse ? ' analyse' : '');
+      juge.dataset.titre = hall ? 'HALL OF FAME' : analyse ? 'ANALYSE EN COURS' : 'VERDICT';
+      juge.innerHTML = hall
+        ? hallHtml(soiree.hall)
+        : `<div class="scan"><img src="${echap(enCours.avatar)}" alt="">${etiquette === 'True Adam' ? '<img class="couronne" src="decor/1f451.webp" alt="">' : ''}</div>
+           <div class="pseudo">@${echap(enCours.pseudo)}</div>
+           <div class="etiquette">${echap(etiquette)}</div>
+           ${analyse
+             ? `<div class="barre" style="--duree:${suspense / 1000}s"><div></div></div><div class="analyse-texte">Analyse du profil…</div>`
+             : `<div class="verdict">${echap(enCours.verdict)}</div>
+                <div id="vote"><div class="consigne">T'es d'accord ? Tape 1 = oui, 2 = non</div>
+                  <div class="jauge"><div class="pour"></div><div class="contre"></div></div></div>`}`;
+      if (analyse) {
+        let i = 0;
+        const el = juge.querySelector('.etiquette');
+        roulette = setInterval(() => { el.textContent = ETIQUETTES[i++ % ETIQUETTES.length]; }, 110);
+      } else if (!hall) {
+        revelation(etiquette);
+      }
+    }
+    majVote(votes);
+
+    document.getElementById('compteur').innerHTML = `<span>${soiree.total} profil${soiree.total > 1 ? 's' : ''} jugé${soiree.total > 1 ? 's' : ''}</span>`
+      + [...ETIQUETTES].reverse().filter((e) => soiree.par[e]).map((e) => `<span style="--c:${COULEURS[e]}">${soiree.par[e]} ${e}</span>`).join('');
+
+    if (annonce && derniereAnnonce !== undefined && annonce.id !== derniereAnnonce) {
+      const b = document.getElementById('bandeau');
+      b.textContent = '🎁 ' + annonce.texte;
+      b.classList.remove('actif');
+      void b.offsetWidth; // relance l'animation
+      b.classList.add('actif');
+      son('cadeau');
+    }
+    derniereAnnonce = annonce?.id ?? null;
+
+    document.getElementById('file').innerHTML = Array.from({ length: 10 }, (_, i) => {
+      const p = file[i];
+      return p
+        ? `<li style="view-transition-name:${nomTransition(p.id)}">
+             <span class="rang">${medaille(i)}</span>
+             <img src="${echap(p.avatar)}" alt="">
+             <span class="nom">@${echap(p.pseudo)}</span>
+             ${p.coins ? `<span class="coins">🎁 ${p.coins}</span>` : ''}
+           </li>`
+        : `<li class="vide"><span class="rang">${i + 1}</span><img alt=""><span class="nom">—</span></li>`;
+    }).join('');
+  }
+
+  // Animation des photos qui montent dans la file (si le navigateur d'OBS la gère).
+  new EventSource('/events').onmessage = (e) => {
+    const etat = JSON.parse(e.data);
+    document.startViewTransition ? document.startViewTransition(() => afficher(etat)) : afficher(etat);
+  };
+</script>
+</body>
+</html>

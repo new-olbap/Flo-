@@ -12,6 +12,8 @@ export const str = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "
 
 export const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+// Signature dessinée dans <SignaturePad> (même limite que la base, migration 0020).
+export const isSignature = (v: string) => v.startsWith("data:image/png;base64,") && v.length <= 300000;
 export const isPhone = (v: string) => /^[0-9+().\s-]{6,30}$/.test(v);
 
 // "80" / "80,50" / "80.5" -> centimes ; "" -> null ; invalide -> NaN

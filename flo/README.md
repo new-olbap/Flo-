@@ -155,3 +155,22 @@ Sans ces deux variables, la section n'apparaît pas. Le fournisseur d'IA est aff
 - **Fin du rattrapage** : la page `/parametres/boite-mail` liste ce qui a été trouvé, nom par nom (demandes à traiter, devis sans réponse, entretiens retrouvés, nouvelles fiches), chaque ligne menant à la fiche ou à la page où le traiter.
 
 Supabase > **SQL Editor** : exécuter `supabase/migrations/0019_devis_sans_reponse.sql`, puis le test `supabase/tests/ia_devis.sql`. Rien à changer dans Vercel. Pour retrouver les devis d'une boîte déjà connectée : bouton « Refaire le rattrapage » en bas de `/parametres/boite-mail` (rien n'est créé en double).
+
+## Tournée du jour (aucune migration)
+
+Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe) dans l'ordre des horaires, avec l'itinéraire complet dans Google Maps (départ et retour à l'adresse de l'entreprise, 9 arrêts au plus), un lien Waze par arrêt, les kilomètres à vol d'oiseau et un ordre de passage plus court quand il fait gagner au moins 2 km.
+
+- Les adresses sont placées sur la carte par le géocodage gratuit de l'IGN (`data.geopf.fr`), sans clé ; chaque réponse est gardée 30 jours en cache. Rien n'est ajouté en base.
+- Vérifier les calculs : `node --experimental-strip-types src/lib/tournee.check.mjs` doit afficher `OK : tournée`.
+
+## Bons d’intervention signés et devis (migration 0020)
+
+1. Supabase > **SQL Editor** : coller et exécuter `supabase/migrations/0020_bons_devis.sql`.
+2. Vérifier avec `supabase/tests/bons_devis.sql` (tout est annulé ensuite) : doit afficher `OK : bons et devis vérifiés`.
+3. Paramètres > Entreprise : renseigner le **SIRET** (il s’affiche sur les bons et les devis).
+
+- **Bon d’intervention** : sur la fiche d’un rendez-vous, décrire les travaux et faire signer le client au doigt. Le bon est horodaté par la base et ne se modifie plus ; « Imprimer ou enregistrer en PDF » ouvre la fenêtre d’impression du téléphone.
+- **Devis** (menu Devis, ou « + Devis » sur une fiche client) : numérotés 1, 2, 3… par entreprise, jusqu’à 8 lignes, TVA 0 % (mention art. 293 B du CGI), 5,5, 10 ou 20 %. Signature « Bon pour accord » sur place, ou PDF à envoyer ; une fois accepté, « Planifier les travaux » ouvre un rendez-vous prérempli.
+- Supprimer un client (RGPD) supprime aussi ses bons et ses devis ; l’export JSON du client les contient.
+- Vérifier les calculs : `npx -y tsx src/lib/devis.check.mjs` doit afficher `OK : devis`.
+- Pas encore : envoi du devis par e-mail depuis Flo (le PDF s’envoie à la main), factures. Dans la Tournée, le bouton « J’arrive » ouvre un SMS prérempli sur le téléphone, sans frais.

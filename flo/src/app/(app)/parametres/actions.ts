@@ -19,6 +19,8 @@ export async function updateOrganization(fd: FormData) {
   const id = await orgId();
   const name = str(fd, "name", 120);
   if (name.length < 2) go("/parametres", "erreur", "Indiquez le nom de l’entreprise.");
+  const siret = str(fd, "siret", 30).replace(/\s/g, "");
+  if (siret && !/^\d{14}$/.test(siret)) go("/parametres", "erreur", "Le SIRET compte 14 chiffres.");
   const sb = await createClient();
   const phone = str(fd, "phone", 30);
   if (phone && !isPhone(phone)) go("/parametres", "erreur", "Numéro de téléphone invalide.");
@@ -27,7 +29,7 @@ export async function updateOrganization(fd: FormData) {
   const review = str(fd, "google_review_url", 300);
   if (review && !/^https:\/\/\S{4,}$/.test(review)) go("/parametres", "erreur", "Le lien d’avis Google doit commencer par https://");
   const avis = fd.has("avis_options") ? { google_review_url: review || null } : {};
-  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null, ...rdv, ...avis }).eq("id", id).select("id");
+  const { data } = await sb.from("organizations").update({ name, trade: str(fd, "trade", 80) || null, address: str(fd, "address", 300) || null, ...rdv, ...avis, ...(fd.has("siret") ? { siret: siret || null } : {}) }).eq("id", id).select("id");
   if (!data?.length) go("/parametres", "erreur", "Modification impossible.");
   go("/parametres", "info", "Entreprise mise à jour.");
 }

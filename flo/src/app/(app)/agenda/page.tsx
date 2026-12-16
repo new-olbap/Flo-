@@ -13,8 +13,8 @@ import { STATUS_CLS, type AgendaRow } from "./types";
 const VUES = { jour: "Jour", semaine: "Semaine", mois: "Mois" } as const;
 type Vue = keyof typeof VUES;
 
-// Une couleur par personne (lisible sur fond sombre), dans l'ordre fixe des membres.
-const COULEURS = ["#60a5fa", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#f87171", "#22d3ee", "#a3e635"];
+// Une couleur par personne (lisible sur fond blanc), dans l'ordre fixe des membres.
+const COULEURS = ["#2563eb", "#db2777", "#059669", "#d97706", "#7c3aed", "#dc2626", "#0891b2", "#65a30d"];
 
 export default async function Agenda({ searchParams }: { searchParams: Promise<{ vue?: string; date?: string; qui?: string; erreur?: string; info?: string }> }) {
   const sp = await searchParams;
@@ -99,7 +99,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
               const list = byDay.get(d) ?? [];
               return (
                 <Link key={d} href={url("jour", d)} className={`min-h-20 bg-bg p-1.5 text-left hover:bg-surface md:min-h-28 ${d.slice(0, 7) !== date.slice(0, 7) ? "opacity-40" : ""}`}>
-                  <span className={`inline-block px-1.5 text-sm font-semibold ${d === today ? "bg-accent-2 text-black" : ""}`}>{Number(d.slice(8))}</span>
+                  <span className={`inline-block px-1.5 text-sm font-semibold ${d === today ? "bg-accent-2 text-white" : ""}`}>{Number(d.slice(8))}</span>
                   <span className="mt-1 hidden space-y-0.5 md:block">
                     {list.slice(0, 3).map((a) => (
                       <span key={a.id} className={`block truncate px-1 text-xs ${STATUS_CLS[a.status]}`} style={team.length > 1 ? { borderLeftColor: couleur[a.staff_id], borderLeftWidth: 3 } : undefined}>{a.start_time} {a.customer_name}</span>
