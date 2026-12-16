@@ -1,5 +1,5 @@
 -- FLO — Bons d'intervention signés et devis.
--- À coller dans Supabase > SQL Editor > Run (une seule fois, après 0013).
+-- À coller dans Supabase > SQL Editor > Run (une seule fois, après 0019).
 
 -- SIRET affiché sur les bons et les devis.
 alter table public.organizations add column siret text check (siret ~ '^[0-9]{14}$');

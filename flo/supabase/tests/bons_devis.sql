@@ -1,4 +1,4 @@
--- Test des bons d'intervention et des devis : à coller dans Supabase > SQL Editor > Run APRÈS la migration 0014.
+-- Test des bons d'intervention et des devis : à coller dans Supabase > SQL Editor > Run APRÈS la migration 0020.
 -- Tout le test s'annule à la fin. Résultat attendu : « OK : bons et devis vérifiés ».
 do $test$
 declare

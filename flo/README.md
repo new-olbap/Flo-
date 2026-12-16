@@ -106,9 +106,9 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - Les adresses sont placées sur la carte par le géocodage gratuit de l'IGN (`data.geopf.fr`), sans clé ; chaque réponse est gardée 30 jours en cache. Rien n'est ajouté en base.
 - Vérifier les calculs : `node --experimental-strip-types src/lib/tournee.check.mjs` doit afficher `OK : tournée`.
 
-## Bons d’intervention signés et devis (migration 0014)
+## Bons d’intervention signés et devis (migration 0020)
 
-1. Supabase > **SQL Editor** : coller et exécuter `supabase/migrations/0014_bons_devis.sql`.
+1. Supabase > **SQL Editor** : coller et exécuter `supabase/migrations/0020_bons_devis.sql`.
 2. Vérifier avec `supabase/tests/bons_devis.sql` (tout est annulé ensuite) : doit afficher `OK : bons et devis vérifiés`.
 3. Paramètres > Entreprise : renseigner le **SIRET** (il s’affiche sur les bons et les devis).
 
