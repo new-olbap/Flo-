@@ -5,6 +5,8 @@ import Card from "@/components/Card";
 import { Notice, inputCls, primaryBtn, secondaryBtn } from "@/components/ui";
 import { bookingUrl as getBookingUrl } from "@/lib/booking";
 import { fmt } from "@/lib/dates";
+import { after } from "next/server";
+import { syncNewMail } from "@/lib/mail-sync";
 import { createClient, getSession } from "@/lib/supabase/server";
 import type { AgendaRow } from "../agenda/types";
 import { addEmailRequest, resolveRequest } from "./actions";
@@ -19,9 +21,11 @@ const ETAT = { new: "À traiter", accepted: "Acceptée", refused: "Refusée" };
 export default async function Demandes({ searchParams }: { searchParams: Promise<{ vue?: string; email?: string; erreur?: string; info?: string }> }) {
   const sp = await searchParams;
   const traitees = sp.vue === "traitees";
-  const org = (await getSession())!.organization!, tz = org.timezone;
+  const session = (await getSession())!, org = session.organization!, tz = org.timezone;
   const bookingUrl = await getBookingUrl(org.slug);
   const sb = await createClient();
+  after(() => syncNewMail(sb, session.user.id, org.name)); // nouveaux e-mails lus par l'IA, après l'affichage
+  const { data: boite } = await sb.from("mail_accounts").select("id").eq("user_id", session.user.id).maybeSingle(); // migration 0018 ; table absente → null
   const q = sb.from("requests").select("id, status, source, message, created_at, appointment_id, customer:customers(id, first_name, last_name, phone, email, address)");
   const { data } = traitees ? await q.neq("status", "new").order("created_at", { ascending: false }).limit(50)
     : await q.eq("status", "new").order("created_at").limit(100);
@@ -35,6 +39,7 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
       <Card className="space-y-4">
         <h1 className="text-2xl font-bold">Demandes</h1>
         <p className="text-sm text-muted">Les réservations faites sur votre page en ligne arrivent ici, ainsi que les e-mails que vous y ajoutez. Un créneau choisi par un client est bloqué en attendant votre réponse.</p>
+        {!boite && ( // boîte mail lue par l'IA : plus besoin de coller les e-mails à la main
         <details open={!!sp.email} className="border border-line">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Ajouter une demande reçue par e-mail</summary>
           <form action={addEmailRequest} className="space-y-3 border-t border-line p-4">
@@ -44,6 +49,7 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
             <button className={primaryBtn}>Ajouter la demande</button>
           </form>
         </details>
+        )}
         <nav className="flex gap-1" aria-label="Filtrer">
           {[["", "À traiter"], ["traitees", "Traitées"]].map(([v, l]) => (
             <Link key={v} href={v ? `/demandes?vue=${v}` : "/demandes"} aria-current={traitees === !!v ? "page" : undefined}

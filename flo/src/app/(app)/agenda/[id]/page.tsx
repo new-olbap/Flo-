@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, FileSignature, MapPin, Phone, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Check, FileSignature, MapPin, MessageCircle, Phone, RotateCcw, X } from "lucide-react";
 import Card from "@/components/Card";
 import SignaturePad from "@/components/SignaturePad";
 import { quand } from "@/components/Document";
 import { Field, Notice, TextArea, primaryBtn, secondaryBtn } from "@/components/ui";
 import { fmt } from "@/lib/dates";
 import { isUuid } from "@/lib/form";
+import { whatsappLink } from "@/lib/notify";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { getTeam } from "@/lib/team";
 import { saveIntervention, setAppointmentStatus } from "../actions";
@@ -69,6 +70,7 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
           {a.customer_phone && <a href={`tel:${a.customer_phone.replace(/[^\d+]/g, "")}`} className={`${secondaryBtn} flex items-center gap-2`}><Phone size={16} aria-hidden />{a.customer_phone}</a>}
+          {whatsappLink(a.customer_phone) && <a href={whatsappLink(a.customer_phone)!} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} flex items-center gap-2`}><MessageCircle size={16} aria-hidden />WhatsApp</a>}
           {a.customer_address && (
             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.customer_address)}`} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} flex items-center gap-2`}>
               <MapPin size={16} aria-hidden />{a.customer_address}

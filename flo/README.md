@@ -99,6 +99,63 @@ La session du visiteur est marquée « visite » : la base refuse alors tout ajo
 
 shortcut: un visiteur très technique peut encore changer le mot de passe du compte de démo par l'API d'authentification de Supabase (hors de la base). Si `/demo` affiche « La démo n'est pas disponible », remettre le mot de passe dans Supabase > Authentication > Users.
 
+## Rendez-vous : SMS au client, rappel la veille, point du matin (migration 0014)
+
+- **WhatsApp** : bouton « Répondre sur WhatsApp » à côté de l'e-mail et du SMS (Demandes, Relances), et sur la fiche d'un rendez-vous. Le message part du téléphone de l'artisan.
+- **Réservation acceptée ou refusée** (Demandes ou Agenda) : le client reçoit un SMS, avec un lien pour choisir un autre créneau en cas de refus.
+- **Rappel la veille** : tous les jours vers 17 h, SMS aux clients qui ont un rendez-vous confirmé le lendemain. Réglable par entreprise dans Paramètres.
+- **Point du matin** : tous les jours vers 6 h, e-mail à chaque membre avec ses rendez-vous du jour et les demandes à traiter. Désactivable dans Paramètres > Mon profil.
+
+SMS seulement vers les mobiles (06, 07, numéros étrangers), jamais vers les numéros de fiction de la démo. Sans les variables ci-dessous, rien ne part.
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0014_rappels.sql`, puis le test `supabase/tests/rappels_sms.sql`. Lire le secret : `select cron_secret from public.flo_reglages;`
+2. **Brevo** (brevo.com) : créer le compte, enregistrer l'expéditeur SMS « FLO » pour la France, acheter des crédits SMS ; pour les e-mails, ajouter le domaine (getflo.eu) et ses enregistrements DNS dans Cloudflare. Créer une clé d'API.
+3. **Vercel** : `BREVO_API_KEY` (la clé), `MAIL_FROM` (ex. `bonjour@getflo.eu`), `CRON_SECRET` (le secret lu à l'étape 1), facultatif `SMS_SENDER` (par défaut `FLO`), puis Redeploy. Les horaires sont dans `vercel.json` (16 h et 5 h en heure UTC).
+
+## Avis Google, annulation par le client, entretien annuel, matin ou après-midi, tournée (migration 0015)
+
+- **Le client annule ou déplace lui-même** : les SMS de confirmation et de rappel contiennent un lien court `/rdv/<jeton>`. Le client y annule (jusqu'à 2 h avant), ou annule puis choisit un autre créneau. L'artisan le voit dans l'agenda et dans son point du matin.
+- **Avis Google** : le soir de l'intervention (tâche de 17 h), SMS au client avec le lien d'avis de l'entreprise (Paramètres), une seule fois par client.
+- **Entretien annuel** : SMS 30 jours avant l'échéance (prestations avec « à refaire tous les … mois »), avec le lien de réservation, une fois par échéance.
+- **Matin ou après-midi** : sur la page de réservation, le client choisit le moment, puis l'heure.
+- **Itinéraire du jour** (vue Jour de l'agenda) : mes rendez-vous avec une adresse, dans l'ordre, ouverts dans Google Maps.
+
+Supabase > **SQL Editor** : exécuter `supabase/migrations/0015_avis_annulation_entretien.sql`, puis le test `supabase/tests/avis_annulation.sql`. Les SMS partent avec la configuration Brevo de la migration 0014.
+
+## Agenda existant connecté : Google, iPhone, Outlook (migration 0017)
+
+Dans Paramètres > **Mon agenda existant**, chaque membre colle le lien iCal secret de son agenda (Google : « Adresse secrète au format iCal » ; iPhone : lien du calendrier public ; Outlook : lien ICS publié). Flo en lit seulement les heures occupées, au plus toutes les 10 minutes (à l'affichage de la page de réservation ou de l'agenda) :
+
+- la page de réservation ne propose plus ces créneaux, et une réservation ne tombe jamais sur un membre déjà pris ;
+- l'agenda de Flo montre ces moments en gris pointillé « Occupé · Prénom ».
+
+Seuls les liens de Google Agenda, d'iCloud et d'Outlook sont acceptés. Les événements « disponible », annulés, ou venant de Flo lui-même sont ignorés.
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0017_agenda_externe.sql`, puis le test `supabase/tests/agenda_externe.sql`.
+2. **Vercel** : la variable `CRON_SECRET` (voir migration 0014) doit être présente, sinon les agendas connectés ne sont jamais lus.
+
+## L'IA lit la boîte mail : demandes, clients, entretiens (migration 0018)
+
+Dans Paramètres > **L'IA lit ma boîte mail**, chaque membre connecte sa boîte (adresse + mot de passe d'application ; Gmail, Orange, SFR, Free, Outlook, OVH…). Flo la lit en lecture seule :
+
+- **Rattrapage** (page `/parametres/boite-mail`, à lancer une fois) : les e-mails reçus et envoyés des 18 derniers mois (3 000 au plus), par étapes de 25 secondes. L'IA en sort les fiches clients (avec l'appareil), les demandes récentes encore sans réponse (→ Demandes), et les entretiens passés retrouvés dans les factures et attestations (→ « Entretiens à prévoir » dans À relancer, et le SMS 30 jours avant l'échéance).
+- **Tri continu** : à l'ouverture de l'Accueil ou des Demandes (au plus toutes les 10 minutes), les nouveaux e-mails sont lus après l'affichage de la page. Plus besoin du transfert Gmail ni du domaine pour recevoir les demandes.
+
+Flo ne garde pas les e-mails, seulement ce qui en sort. Le mot de passe est chiffré (AES-256-GCM) avec une clé qui n'est que dans Vercel. Seuls les serveurs de messagerie de la liste sont contactés.
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0018_ia_boite_mail.sql`, puis le test `supabase/tests/ia_boite_mail.sql`. Créer la clé de chiffrement : `select encode(extensions.gen_random_bytes(32), 'base64');`
+2. **Vercel** : `MAIL_SECRET_KEY` (la clé de l'étape 1 : la changer rend les mots de passe enregistrés illisibles), `IA_API_KEY` (la clé du fournisseur d'IA), puis Redeploy. Facultatif : `IA_API_URL` (par défaut `https://api.deepseek.com` ; Mistral : `https://api.mistral.ai/v1`) et `IA_MODEL` (par défaut `deepseek-flash` ; Mistral : par ex. `mistral-small-latest`).
+
+Sans ces deux variables, la section n'apparaît pas. Le fournisseur d'IA est affiché à l'artisan avant qu'il connecte sa boîte : les e-mails contiennent les données de ses clients (RGPD), préférer un fournisseur hébergé en Europe pour de vrais clients.
+
+## Devis sans réponse, résultat du rattrapage nom par nom (migration 0019)
+
+- **Devis sans réponse** : l'IA repère dans les e-mails envoyés les devis de l'artisan (objet, montant). Si le client n'a pas répondu depuis (aucun e-mail reçu de lui) et qu'aucun rendez-vous n'a été pris, le devis arrive dans **À relancer › Devis sans réponse** après 7 jours (jusqu'à 120 jours), avec le message de relance déjà écrit. Bouton « C'est réglé » pour le sortir de la liste. Un devis reçu d'un fournisseur n'est jamais compté.
+- **Tri continu** : le dossier Envoyés est lu lui aussi (nouveaux devis), et chaque e-mail reçu d'un client règle ses devis en attente.
+- **Fin du rattrapage** : la page `/parametres/boite-mail` liste ce qui a été trouvé, nom par nom (demandes à traiter, devis sans réponse, entretiens retrouvés, nouvelles fiches), chaque ligne menant à la fiche ou à la page où le traiter.
+
+Supabase > **SQL Editor** : exécuter `supabase/migrations/0019_devis_sans_reponse.sql`, puis le test `supabase/tests/ia_devis.sql`. Rien à changer dans Vercel. Pour retrouver les devis d'une boîte déjà connectée : bouton « Refaire le rattrapage » en bas de `/parametres/boite-mail` (rien n'est créé en double).
+
 ## Tournée du jour (aucune migration)
 
 Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe) dans l'ordre des horaires, avec l'itinéraire complet dans Google Maps (départ et retour à l'adresse de l'entreprise, 9 arrêts au plus), un lien Waze par arrêt, les kilomètres à vol d'oiseau et un ordre de passage plus court quand il fait gagner au moins 2 km.
@@ -116,4 +173,4 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - **Devis** (menu Devis, ou « + Devis » sur une fiche client) : numérotés 1, 2, 3… par entreprise, jusqu’à 8 lignes, TVA 0 % (mention art. 293 B du CGI), 5,5, 10 ou 20 %. Signature « Bon pour accord » sur place, ou PDF à envoyer ; une fois accepté, « Planifier les travaux » ouvre un rendez-vous prérempli.
 - Supprimer un client (RGPD) supprime aussi ses bons et ses devis ; l’export JSON du client les contient.
 - Vérifier les calculs : `npx -y tsx src/lib/devis.check.mjs` doit afficher `OK : devis`.
-- Pas encore : envoi par e-mail depuis Flo (aucun service d’e-mail branché), factures, rappels SMS automatiques (service payant à choisir). Dans la Tournée, le bouton « J’arrive » ouvre un SMS prérempli sur le téléphone, sans frais.
+- Pas encore : envoi du devis par e-mail depuis Flo (le PDF s’envoie à la main), factures. Dans la Tournée, le bouton « J’arrive » ouvre un SMS prérempli sur le téléphone, sans frais.
