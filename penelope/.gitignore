@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+.env*
+*.sqlite*
+*.gguf
+*.log
+Assistant/whisper-base/
+Assistant/vosk-model-*/
+Assistant/lib/
+Assistant/edge_lib/
+Assistant/voice_lib/

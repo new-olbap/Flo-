@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Atelier local • Pénélope</title>
+<style>body{margin:6vh auto;max-width:880px;padding:24px;font:17px/1.6 Segoe UI,sans-serif;color:#173c54;background:#f2f7fa}body>div,table{width:100%;background:white;border-radius:12px;padding:16px;margin:12px 0}button,input{font:inherit;padding:8px;border:1px solid #6395ab;border-radius:6px}button{background:#236485;color:white}td{padding:10px}input{max-width:200px}small{color:#934c25}</style>
+<small>EXERCICE LOCAL · AUCUN LIEN AVEC UN DOSSIER RÉEL</small>
+<h1>Nouveau devis · Simulation</h1>
+<div>Agent IA Homeco · HC-208 · Louis Vidal · contact@example.test</div>
+<table><thead><tr><th>Réf. fictive</th><th>Article</th><th>Quantité</th></tr></thead><tbody id="lines"></tbody></table>
+<button onclick="panel.hidden=false">Ajouter une ligne</button>
+<div id="panel" hidden><input aria-label="Référence article" role="combobox" id="term" placeholder="Article"><div role="listbox" id="items"></div></div>
+<p>Aucun enregistrement, aucune commande. Vous pouvez fermer cette fenêtre après l’essai.</p>
+<script>
+const catalog=[['EX-01','Robinet thermostatique','pièce'],['EX-02','Thermostat d’ambiance','pièce'],['EX-03','Radiateur','pièce'],['EX-04','Tête thermostatique','pièce']]
+term.oninput=()=>{
+ items.replaceChildren()
+ for(const [code,label,u] of catalog.filter(x=>x[1]===term.value)){
+ const option=document.createElement('button')
+ option.setAttribute('role','option');option.textContent=code+' '+label+' '+u
+ option.onclick=()=>{
+ const row=lines.insertRow()
+ row.insertCell().textContent=code;row.insertCell().textContent=label
+ const n=document.createElement('input');n.value='1';n.setAttribute('aria-label','Quantité')
+ row.insertCell().append(n);panel.hidden=true;term.value='';items.replaceChildren()
+ }
+ items.append(option)
+ }
+}
+</script></html>

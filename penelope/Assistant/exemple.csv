@@ -1,0 +1,4 @@
+reference;client;statut;dernier_contact;suivi
+TEST-01;Client A;Attente client;2025-01-03;2025-01-10
+TEST-02;Client B;Clôturé;2025-02-01;2025-02-04
+TEST-03;Client C;Attente bureau;2025-03-01;2099-01-01

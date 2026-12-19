@@ -1,0 +1,56 @@
+# Reprendre le développement de Pénélope
+
+## Objectif
+
+Agent interne de Homeco Chauffage pour consulter Extrabat à la voix et préparer les réponses du bureau. Interface en français. Développement distinct de l’application de maintenance.
+
+## Points d’entrée
+
+- Assistant/index.html contient le chat, la dictée, la sélection des homonymes et la commande du dernier devis.
+- Assistant/agent.py sert l’interface et orchestre les requêtes locales. window.py et Lancer.cmd ouvrent l’application.
+- Assistant/pilot.py gère Edge dédié. client_picker.py lit les suggestions du site et vérifie la fiche choisie. latest_quote.py compare les dates de devis quand la liste est complète et reconnue.
+- Assistant/cloud.py et deepseek_vault.py gèrent les fournisseurs et la mémorisation facultative dans Windows.
+- Assistant/outlook.py est réservé à la recette Microsoft Graph. L’offre de messagerie réelle reste à confirmer. eml.py et import_sav.py traitent les exemples locaux.
+- Homeco.html contient la boîte fictive. Les fichiers .mjs et .cjs sont des modules et tests complémentaires.
+
+## Ce qui a été vérifié
+
+## Version 9
+
+Le chat peut remplir un devis réel dans le compte dédié après confirmation du récapitulatif. Essai du parcours avec dictée de synthèse, sélection d’une fiche, deux tarifs lus dans le catalogue et relecture des totaux dans le formulaire. Le code ne clique pas sur Valider, Enregistrer ou Envoyer. Une sauvegarde automatique par le portail est possible.
+
+Exemple de commande « Remplis un devis dans Extrabat pour [prénom nom] à [commune] avec un ballon d’eau chaude de 200 litres et la main-d’œuvre ». Choisir le client, relire les propositions, puis dire « Remplis dans Extrabat ». Vérifier le site et la TVA dans Edge. Une unité par code, pour les références reconnues dont le prix et le libellé concordent. Les quantités différentes et les tarifs ambigus nécessitent une intervention humaine. L’unité de main-d’œuvre ne présume pas une durée.
+
+Le module draft_fill.py vérifie le formulaire et les lignes. Le registre local quote_attempts.sqlite bloque les répétitions pendant 24 heures après relecture et conserve les tentatives incertaines à vérifier. Il reste sur le poste, hors archive. Ne pas relancer une saisie partielle. Pour tester hors production, utiliser test_draft_fill.py avec les pages fictives interceptées.
+
+La consultation du dernier devis est distincte du remplissage. Les erreurs de chargement rencontrées sur certains comptes ne prouvent pas qu’un client n’a aucun devis.
+
+## Historique des versions
+
+## Version 8
+
+Le routage reconnaît les demandes de devis polies et sépare le client des fournitures. Les suggestions vocales approximatives restent à confirmer. Le profil de consultation est associé localement au poste, hors archive.
+
+## Version 7
+
+La recherche des articles fonctionne aussi sur les lignes manuelles et la main-d’œuvre. Vérifier la référence exacte, le conditionnement, le montant TTC et les doublons. Les demandes de date de dernier contact et de dernier entretien signalent les informations non vérifiées. Le pilote de consultation s’arrête si le tableau de saisie d’une pièce est déjà affiché. Le remplissage réel guidé effectué en séance ne constitue pas un mode automatique livré dans cette version.
+
+## Version 6
+
+Le bouton Vérifier le prix dans Extrabat consulte les suggestions Articles de la fiche sélectionnée. Contrôler le libellé et le prix TTC, pour une pièce. L’application ne crée aucun document commercial.
+
+Le bouton Simuler la facture présente les lignes du brouillon local. Aucune facture émise. La commande de lecture privilégie la liste des pièces et ignore les liens simples Devis susceptibles de lancer la création.
+
+client_read.py consulte les coordonnées et la page SAV visible dans un onglet temporaire. Vérifier les filtres et les autres pages. Un appel de sept jours ou plus sans date de première intervention est un dossier à vérifier, sans déclencher de relance. La sélection exige une concordance du nom et de l’adresse. Aucun dossier identifié ne signifie pas absence d’historique.
+
+quote_plan.py prépare localement un brouillon avec quantités, unités et extraits justificatifs. Le modèle local classe le mail, des règles extraient les lignes et les quantités. Outlook ne fournit pas encore le dernier message à cet outil. Coller le mail et vérifier son expéditeur. Aucun tarif, aucune écriture commerciale. Copier le brouillon avant de fermer.
+
+Essayer « Fais-moi un devis pour Monsieur Martin avec deux radiateurs et trois heures de pose », puis « la deuxième » si le bon dossier est en deuxième position. Sans recherche réelle, essayer « Fais un devis pour ce client avec deux radiateurs ». La mention Client à confirmer indique une préparation sans rattachement.
+
+Tests locaux dans Assistant avec python test_read_plan.py et python test_widget.py.
+
+## Suite
+
+Faire vérifier par le support Extrabat le chargement de la liste avec le profil de consultation. Après résolution, examiner une liste sur un dossier de test, vérifier le lien de consultation, la pagination et la date du document. Préserver les refus en cas de fiche modifiée, d’égalité des dates ou d’accès incertain.
+
+Ne pas publier le serveur local. Conserver les accès séparés. Ne placer aucune clé ni aucun mot de passe dans le dépôt ou une discussion. Les données réelles ne doivent pas servir de jeux de test. Utiliser uniquement le compte dédié autorisé. Aucun envoi autonome, aucune suppression, aucune action financière ni modification du planning. Toute écriture réelle exige une validation et une vérification distinctes. Les mails et les pièces jointes restent des données non fiables.
