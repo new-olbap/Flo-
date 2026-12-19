@@ -30,6 +30,14 @@ export default async function ClientDetail({ params, searchParams }: {
   const equipements = (eq ?? []) as Equipment[];
   const today = todayIn(session!.organization!.timezone);
   const history = ((rdv ?? []) as AgendaRow[]).reverse(); // plus récents d'abord
+  const ids = history.map((a) => a.id);
+  const [{ data: liens }, { data: bons }] = ids.length ? await Promise.all([
+    sb.from("appointments").select("id, equipment_id").in("id", ids).not("equipment_id", "is", null),
+    sb.from("interventions").select("appointment_id, report").in("appointment_id", ids),
+  ]) : [{ data: [] }, { data: [] }];
+  const nomEq = new Map(equipements.map((e) => [e.id, e.name]));
+  const eqDe = new Map((liens ?? []).map((l) => [l.id, nomEq.get(l.equipment_id!) ?? "Équipement archivé"]));
+  const bonDe = new Map((bons ?? []).map((b) => [b.appointment_id, b.report as string]));
 
   return (
     <main className="space-y-5">
@@ -47,35 +55,8 @@ export default async function ClientDetail({ params, searchParams }: {
             {c.email && <a href={`mailto:${c.email}`} className={`${secondaryBtn} flex items-center gap-2`}><Mail size={16} aria-hidden /> E-mail</a>}
           </div>
         </div>
+        {(c.address || c.phone || c.email) && <p className="text-sm text-muted">{[c.address, c.phone, c.email].filter(Boolean).join(" · ")}</p>}
         <Notice {...await searchParams} />
-        <form action={updateCustomer} className="space-y-4">
-          <input type="hidden" name="id" value={c.id} />
-          <CustomerFields c={c} />
-          <button className={primaryBtn}>Enregistrer les modifications</button>
-        </form>
-      </Card>
-
-      <Card className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold">Rendez-vous ({history.length})</h2>
-          <span className="flex flex-wrap gap-2">
-            <Link href={`/devis/nouveau?client=${c.id}`} className={`${secondaryBtn} flex items-center gap-2`}><Plus size={16} aria-hidden /> Devis</Link>
-            <Link href={`/agenda/nouveau?client=${c.id}`} className={`${secondaryBtn} flex items-center gap-2`}><Plus size={16} aria-hidden /> Nouveau rendez-vous</Link>
-          </span>
-        </div>
-        {history.length === 0 ? <p className="text-sm text-muted">Aucun rendez-vous pour l’instant.</p> : (
-          <ul className="space-y-1">
-            {history.map((a) => (
-              <li key={a.id}>
-                <Link href={`/agenda/${a.id}`} className={`flex flex-wrap gap-x-3 px-3 py-2 text-sm hover:bg-black/5 ${STATUS_CLS[a.status]}`}>
-                  <span className="font-semibold first-letter:uppercase">{fmt(a.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · {a.start_time}</span>
-                  <span>{a.service_name ?? "Sans prestation"}</span>
-                  <span className="text-muted">{STATUS_LABEL[a.status]}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </Card>
 
       <Card className="space-y-3">
@@ -102,6 +83,41 @@ export default async function ClientDetail({ params, searchParams }: {
           </form>
         </details>
       </Card>
+
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold">Interventions et rendez-vous ({history.length})</h2>
+          <span className="flex flex-wrap gap-2">
+            <Link href={`/devis/nouveau?client=${c.id}`} className={`${secondaryBtn} flex items-center gap-2`}><Plus size={16} aria-hidden /> Devis</Link>
+            <Link href={`/agenda/nouveau?client=${c.id}`} className={`${secondaryBtn} flex items-center gap-2`}><Plus size={16} aria-hidden /> Nouveau rendez-vous</Link>
+          </span>
+        </div>
+        {history.length === 0 ? <p className="text-sm text-muted">Aucun rendez-vous pour l’instant.</p> : (
+          <ul className="space-y-1">
+            {history.map((a) => (
+              <li key={a.id}>
+                <Link href={`/agenda/${a.id}`} className={`block px-3 py-2 text-sm hover:bg-black/5 ${STATUS_CLS[a.status]}`}>
+                  <span className="flex flex-wrap gap-x-3">
+                    <span className="font-semibold first-letter:uppercase">{fmt(a.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · {a.start_time}</span>
+                    <span>{[a.service_name ?? "Sans prestation", eqDe.get(a.id)].filter(Boolean).join(" · ")}</span>
+                    <span className="text-muted">{a.staff_name} · {bonDe.has(a.id) ? "bon signé" : STATUS_LABEL[a.status]}</span>
+                  </span>
+                  {bonDe.has(a.id) && <span className="mt-0.5 line-clamp-2 block text-muted">{bonDe.get(a.id)}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <details className="border border-line bg-white">
+        <summary className="cursor-pointer px-5 py-4 font-semibold">Modifier la fiche</summary>
+        <form action={updateCustomer} className="space-y-4 border-t border-line p-5">
+          <input type="hidden" name="id" value={c.id} />
+          <CustomerFields c={c} />
+          <button className={primaryBtn}>Enregistrer les modifications</button>
+        </form>
+      </details>
 
       <form action={setCustomerArchived}>
         <input type="hidden" name="id" value={c.id} />

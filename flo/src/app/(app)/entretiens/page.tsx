@@ -1,77 +1,120 @@
 import Link from "next/link";
-import { CalendarPlus, MapPin, UserRoundSearch } from "lucide-react";
+import { CalendarPlus, Check, CheckCheck, MapPin, Phone, UserRoundSearch } from "lucide-react";
 import Card from "@/components/Card";
 import { Notice, secondaryBtn } from "@/components/ui";
-import { addDays, todayIn } from "@/lib/dates";
+import { addDays, fmt, todayIn } from "@/lib/dates";
 import { createClient, getSession } from "@/lib/supabase/server";
+import { getTeam } from "@/lib/team";
+import { markFollowUp } from "../relances/actions";
 import { Echeance, codePostal, jourCourt, type Equipment } from "./Equipement";
 
 export const metadata = { title: "Entretiens — Homeco Maintenance" };
 
-type Row = Equipment & { customer: { id: string; first_name: string | null; last_name: string | null; address: string | null } | null };
+type Row = Equipment & { customer: { id: string; first_name: string | null; last_name: string | null; address: string | null; phone: string | null } | null };
+const PERIODES = { "": ["À prévoir (31 jours)", 31], "3mois": ["3 mois", 92], tous: ["Tous", null] } as const;
+type Periode = keyof typeof PERIODES;
 
-// Tous les équipements suivis, par échéance ou par secteur (code postal), pour planifier les tournées d'entretien.
+// Les équipements suivis et leur échéance, rangés par mois (ou par secteur), pour rappeler les clients à temps :
+// dernier passage et technicien, appel noté (qui, quand), planification.
 export default async function Entretiens({ searchParams }: { searchParams: Promise<{ vue?: string; tri?: string; erreur?: string; info?: string }> }) {
   const sp = await searchParams;
-  const tous = sp.vue === "tous", secteur = sp.tri === "secteur";
-  const today = todayIn((await getSession())!.organization!.timezone);
+  const periode: Periode = sp.vue && sp.vue in PERIODES ? (sp.vue as Periode) : "";
+  const secteur = sp.tri === "secteur";
+  const tz = (await getSession())!.organization!.timezone, today = todayIn(tz);
   const sb = await createClient();
-  let q = sb.from("equipments").select("*, customer:customers(id, first_name, last_name, address)").is("archived_at", null);
-  if (!tous) q = q.lte("next_due_on", addDays(today, 31));
+  let q = sb.from("equipments").select("*, customer:customers(id, first_name, last_name, address, phone)").is("archived_at", null);
+  const jours = PERIODES[periode][1];
+  if (jours) q = q.lte("next_due_on", addDays(today, jours));
   const { data } = await q.order("next_due_on", { ascending: true, nullsFirst: false }).limit(500);
   const rows = (data ?? []) as unknown as Row[];
-  // Rendez-vous déjà prévus sur ces équipements
-  const { data: prevus } = await sb.from("appointments").select("equipment_id, starts_at").in("equipment_id", rows.map((r) => r.id))
-    .neq("status", "cancelled").gte("starts_at", new Date().toISOString()).order("starts_at");
-  const rdv = new Map<string, string>();
-  for (const p of prevus ?? []) if (!rdv.has(p.equipment_id)) rdv.set(p.equipment_id, p.starts_at.slice(0, 10));
+  const ids = rows.map((r) => r.id);
+
+  const [{ data: passages }, { data: appels }, team] = ids.length ? await Promise.all([
+    sb.from("appointments").select("equipment_id, starts_at, staff_id").in("equipment_id", ids).neq("status", "cancelled").order("starts_at", { ascending: false }),
+    sb.from("follow_ups").select("ref_id, done_at, done_by").in("ref_id", ids).order("done_at", { ascending: false }),
+    getTeam(sb),
+  ]) : [{ data: [] }, { data: [] }, []];
+  const nom = new Map(team.map((m) => [m.user_id, m.name]));
+  const now = new Date().toISOString();
+  const prevu = new Map<string, string>(), dernier = new Map<string, { at: string; qui: string }>();
+  for (const p of passages ?? []) {
+    if (p.starts_at >= now) prevu.set(p.equipment_id, p.starts_at.slice(0, 10)); // trié du plus tard au plus tôt : reste le plus proche
+    else if (!dernier.has(p.equipment_id)) dernier.set(p.equipment_id, { at: p.starts_at.slice(0, 10), qui: nom.get(p.staff_id) ?? "" });
+  }
+  const appel = new Map<string, { at: string; qui: string }>();
+  for (const a of appels ?? []) if (!appel.has(a.ref_id)) appel.set(a.ref_id, { at: a.done_at, qui: (a.done_by && nom.get(a.done_by)) || "l’équipe" });
 
   const lieu = (r: Row) => r.site || r.customer?.address || null;
+  const cle = (r: Row) => secteur ? codePostal(lieu(r)) ?? "Sans code postal"
+    : !r.next_due_on ? "Sans échéance" : r.next_due_on < today ? "En retard" : fmt(r.next_due_on.slice(0, 7) + "-01", { month: "long", year: "numeric" });
   const groupes = new Map<string, Row[]>();
-  for (const r of secteur ? [...rows].sort((a, b) => (codePostal(lieu(a)) ?? "99999").localeCompare(codePostal(lieu(b)) ?? "99999")) : rows) {
-    const k = secteur ? codePostal(lieu(r)) ?? "Sans code postal" : "";
-    groupes.set(k, [...(groupes.get(k) ?? []), r]);
-  }
+  for (const r of secteur ? [...rows].sort((a, b) => (codePostal(lieu(a)) ?? "99999").localeCompare(codePostal(lieu(b)) ?? "99999")) : rows)
+    groupes.set(cle(r), [...(groupes.get(cle(r)) ?? []), r]);
+  if (!secteur && groupes.has("En retard")) { const r = groupes.get("En retard")!; groupes.delete("En retard"); groupes.set("En retard", r); }
+  const ordre = secteur ? [...groupes] : [...groupes].sort(([a], [b]) => (a === "En retard" ? -1 : b === "En retard" ? 1 : 0));
+
+  const ici = `/entretiens?${new URLSearchParams({ ...(periode && { vue: periode }), ...(secteur && { tri: "secteur" }) })}`;
   const url = (v: string, t: string) => `/entretiens?${new URLSearchParams({ ...(v && { vue: v }), ...(t && { tri: t }) })}`;
   const pill = (on: boolean) => `px-3 py-2 text-sm font-medium ${on ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`;
+  const aAppeler = rows.filter((r) => r.next_due_on && r.next_due_on <= addDays(today, 31) && !prevu.has(r.id)).length;
 
   return (
     <main className="space-y-5">
       <Card className="space-y-4">
-        <h1 className="text-2xl font-bold">Entretiens</h1>
-        <p className="text-sm text-muted">Les équipements suivis chez vos clients et leur prochaine échéance. Un mois avant, le client reçoit un rappel (SMS et/ou e-mail) — sauf si un rendez-vous est déjà prévu. Ajoutez un équipement depuis la fiche du client.</p>
+        <div>
+          <h1 className="text-2xl font-bold">Entretiens</h1>
+          <p className="text-sm text-muted">
+            {aAppeler ? `${aAppeler} ${aAppeler > 1 ? "clients à rappeler" : "client à rappeler"} : échéance dans le mois et aucun rendez-vous prévu.` : "Aucun client à rappeler ce mois-ci."}{" "}
+            Un mois avant l’échéance, le client reçoit aussi un SMS et un e-mail automatiques.
+          </p>
+        </div>
         <Notice erreur={sp.erreur} info={sp.info} />
         <div className="flex flex-wrap gap-3">
-          <nav className="flex gap-1" aria-label="Période">
-            <Link href={url("", sp.tri ?? "")} aria-current={!tous ? "page" : undefined} className={pill(!tous)}>À prévoir (31 jours)</Link>
-            <Link href={url("tous", sp.tri ?? "")} aria-current={tous ? "page" : undefined} className={pill(tous)}>Tous</Link>
+          <nav className="flex flex-wrap gap-1" aria-label="Période">
+            {(Object.keys(PERIODES) as Periode[]).map((p) => (
+              <Link key={p} href={url(p, secteur ? "secteur" : "")} aria-current={periode === p ? "page" : undefined} className={pill(periode === p)}>{PERIODES[p][0]}</Link>
+            ))}
           </nav>
           <nav className="flex gap-1" aria-label="Tri">
-            <Link href={url(sp.vue ?? "", "")} aria-current={!secteur ? "page" : undefined} className={pill(!secteur)}>Par échéance</Link>
-            <Link href={url(sp.vue ?? "", "secteur")} aria-current={secteur ? "page" : undefined} className={pill(secteur)}>Par secteur</Link>
+            <Link href={url(periode, "")} aria-current={!secteur ? "page" : undefined} className={pill(!secteur)}>Par mois</Link>
+            <Link href={url(periode, "secteur")} aria-current={secteur ? "page" : undefined} className={pill(secteur)}>Par secteur</Link>
           </nav>
         </div>
       </Card>
 
-      {rows.length === 0 && <Card><p className="text-center text-muted">{tous ? "Aucun équipement suivi pour l’instant. Ajoutez-en depuis une fiche client." : "Aucun entretien à prévoir dans les 31 jours."}</p></Card>}
-      {[...groupes].map(([k, list]) => (
-        <Card key={k || "tous"} className="space-y-2 p-0">
-          {k && <h2 className="flex items-center gap-2 px-5 pt-4 font-semibold"><MapPin size={16} aria-hidden className="text-brand" />{k} <span className="text-sm font-normal text-muted">· {list.length}</span></h2>}
+      {rows.length === 0 && <Card><p className="text-center text-muted">{periode === "tous" ? "Aucun équipement suivi pour l’instant. Ajoutez-en depuis une fiche client ou en signant un bon d’intervention." : "Aucune échéance sur cette période."}</p></Card>}
+      {ordre.map(([k, list]) => (
+        <Card key={k} className="space-y-2 p-0">
+          <h2 className={`flex items-center gap-2 px-5 pt-4 font-semibold first-letter:uppercase ${k === "En retard" ? "text-accent-2" : ""}`}>
+            {secteur && <MapPin size={16} aria-hidden className="text-brand" />}{k} <span className="text-sm font-normal text-muted">· {list.length}</span>
+          </h2>
           <ul className="divide-y divide-line">
             {list.map((r) => {
-              const c = r.customer, nom = [c?.first_name, c?.last_name].filter(Boolean).join(" ") || "Client";
-              const plan = `/planifier?${new URLSearchParams({ client: r.customer_id, equipement: r.id })}`;
+              const c = r.customer, client = [c?.first_name, c?.last_name].filter(Boolean).join(" ") || "Client";
+              const d = dernier.get(r.id), a = appel.get(r.id);
               return (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-                  <Link href={`/entretiens/${r.id}`} className="min-w-0 flex-1 hover:underline">
-                    <span className="block font-semibold">{r.name}{r.model && <span className="font-normal text-muted"> · {r.model}</span>}</span>
-                    <span className="block truncate text-sm text-muted">{nom}{lieu(r) && ` · ${lieu(r)}`}{r.last_service_on && ` · dernier entretien ${jourCourt(r.last_service_on)}`}</span>
-                  </Link>
-                  {rdv.has(r.id) ? <span className="bg-surface px-2 py-0.5 text-xs font-semibold">RDV le {jourCourt(rdv.get(r.id)!)}</span> : <Echeance due={r.next_due_on} today={today} />}
-                  {!rdv.has(r.id) && (
-                    <Link href={plan} className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5`}><UserRoundSearch size={16} aria-hidden /> Planifier</Link>
-                  )}
-                  <Link href={`/agenda/nouveau?client=${r.customer_id}&equipement=${r.id}`} aria-label={`Créer le rendez-vous pour ${r.name}`} className="p-2 text-muted hover:text-ink"><CalendarPlus size={18} aria-hidden /></Link>
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/entretiens/${r.id}`} className="block font-semibold hover:underline">{r.name}{r.model && <span className="font-normal text-muted"> · {r.model}</span>}</Link>
+                    <span className="block truncate text-sm text-muted"><Link href={`/clients/${r.customer_id}`} className="text-ink hover:underline">{client}</Link>{lieu(r) && ` · ${lieu(r)}`}</span>
+                    <span className="block text-sm text-muted">
+                      {d ? `Dernier passage le ${jourCourt(d.at)}${d.qui ? ` (${d.qui})` : ""}` : r.last_service_on ? `Dernier entretien le ${jourCourt(r.last_service_on)}` : "Aucun passage enregistré"}
+                    </span>
+                    {a && <span className="flex items-center gap-1 text-sm font-medium text-brand"><CheckCheck size={14} aria-hidden />Appelé le {fmt(a.at.slice(0, 10), { day: "numeric", month: "short" })} par {a.qui}</span>}
+                  </div>
+                  {prevu.has(r.id) ? <span className="rounded-lg bg-brand px-2 py-0.5 text-xs font-semibold text-white">RDV le {jourCourt(prevu.get(r.id)!)}</span> : <Echeance due={r.next_due_on} today={today} />}
+                  <div className="flex flex-wrap gap-2">
+                    {c?.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5 text-sm`}><Phone size={16} aria-hidden /> Appeler</a>}
+                    {!prevu.has(r.id) && c && (
+                      <form action={markFollowUp}>
+                        <input type="hidden" name="kind" value="equipment" /><input type="hidden" name="ref" value={r.id} />
+                        <input type="hidden" name="customer" value={c.id} /><input type="hidden" name="back" value={ici} />
+                        <button className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5 text-sm`}><Check size={16} aria-hidden /> Appelé</button>
+                      </form>
+                    )}
+                    {!prevu.has(r.id) && <Link href={`/planifier?${new URLSearchParams({ client: r.customer_id, equipement: r.id })}`} className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5 text-sm`}><UserRoundSearch size={16} aria-hidden /> Planifier</Link>}
+                    <Link href={`/agenda/nouveau?client=${r.customer_id}&equipement=${r.id}`} aria-label={`Créer le rendez-vous pour ${r.name}`} className="p-2 text-muted hover:text-ink"><CalendarPlus size={18} aria-hidden /></Link>
+                  </div>
                 </li>
               );
             })}

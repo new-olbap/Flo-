@@ -211,3 +211,11 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - **À relancer** : factures échues non payées, devis sans réponse depuis 7 jours (Homeco et ceux retrouvés dans la boîte mail), échéances d’entretien, prospects. Le message est rédigé ; « Marquer comme relancé » note qui et quand, la ligne sort 7 jours puis revient sans réponse, avec l’historique.
 - **Devis signé** : « Planifier l’intervention » ouvre Planifier ; le rendez-vous garde le devis. Une fois l’intervention passée, « Créer la facture » apparaît sur le rendez-vous et dans « À faire ».
 - Vérifications locales : `npx -y tsx src/lib/relances.check.mjs` et `npx -y tsx src/lib/bureau.check.mjs`.
+
+## Planning et rappels d’entretien (sans migration)
+
+- **Planning** : la semaine de toute l’équipe (une ligne par technicien, absences comprises) ou « Mon planning » jour par jour, avec adresse et téléphone. Un technicien (rôle membre) arrive sur son planning.
+- **Entretiens** : groupés par mois d’échéance (« En retard » en tête), sur 31 jours, 3 mois ou tout ; dernier passage et technicien, « Appeler », « Appelé » (noté comme une relance, qui et quand).
+- **Bon d’intervention** : si le rendez-vous ne porte sur aucun équipement, on peut en créer un suivi en signant le bon (échéance calculée depuis la date du passage).
+- **Fiche client** : équipements et historique des interventions (technicien, équipement, compte rendu du bon) en premier ; la modification est repliée.
+- Les échéances « tous les n mois » gardent le jour du passage (`plusMonths`) ; vérification : `npx -y tsx src/lib/dates.check.mjs`.

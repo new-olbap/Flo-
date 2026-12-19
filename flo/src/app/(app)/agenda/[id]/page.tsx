@@ -4,8 +4,8 @@ import { ArrowLeft, Check, FileSignature, MapPin, MessageCircle, Phone, Receipt,
 import Card from "@/components/Card";
 import SignaturePad from "@/components/SignaturePad";
 import { quand } from "@/components/Document";
-import { Field, Notice, TextArea, primaryBtn, secondaryBtn } from "@/components/ui";
-import { addMonths, fmt } from "@/lib/dates";
+import { Field, Notice, Select, TextArea, primaryBtn, secondaryBtn } from "@/components/ui";
+import { fmt, plusMonths } from "@/lib/dates";
 import { isUuid } from "@/lib/form";
 import { whatsappLink } from "@/lib/notify";
 import { createClient, getSession } from "@/lib/supabase/server";
@@ -111,8 +111,22 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
                     <input type="checkbox" name="entretien" defaultChecked={!!eq.interval_months} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]" />
                     Entretien réalisé sur « {eq.name} » : noter ce passage et la prochaine échéance
                   </label>
-                  <Field label="Prochaine échéance" name="next_due" type="date" defaultValue={eq.interval_months ? addMonths(a.day, eq.interval_months) : ""} />
+                  <Field label="Prochaine échéance" name="next_due" type="date" defaultValue={eq.interval_months ? plusMonths(a.day, eq.interval_months) : ""} />
                 </fieldset>
+              )}
+              {!eq && a.customer_id && (
+                <details className="bg-brand/5 p-4">
+                  <summary className="cursor-pointer text-sm font-medium">Suivre l’entretien d’un équipement de ce client (rappel avant l’échéance)</summary>
+                  <div className="mt-3 space-y-3">
+                    <input type="hidden" name="day" value={a.day} />
+                    <label className="flex items-center gap-2 text-sm font-medium">
+                      <input type="checkbox" name="suivre" className="h-4 w-4 accent-[var(--brand)]" /> Ajouter cet équipement aux entretiens suivis
+                    </label>
+                    <Field label="Équipement" name="eq_name" maxLength={120} placeholder="Ex. Chaudière gaz, pompe à chaleur air-eau" />
+                    <Select label="Entretien tous les" name="eq_interval" defaultValue="12" options={[["6", "6 mois"], ["12", "12 mois"], ["24", "24 mois"], ["", "Pas d’entretien périodique"]]} />
+                    <Field label="Prochaine échéance (vide = calculée)" name="next_due" type="date" />
+                  </div>
+                </details>
               )}
               <p className="text-xs text-muted">Une fois enregistré, le bon ne peut plus être modifié.</p>
               <button className={primaryBtn}>Enregistrer le bon signé</button>

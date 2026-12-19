@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { addMonths, isIsoDate } from "@/lib/dates";
+import { isIsoDate, plusMonths } from "@/lib/dates";
 import { go, isUuid, str } from "@/lib/form";
 import { createClient, getSession } from "@/lib/supabase/server";
 
@@ -21,7 +21,7 @@ export async function saveEquipment(fd: FormData) {
   if (str(fd, "name", 120).length < 2) err("Indiquez l’équipement (ex. Pompe à chaleur air-eau).");
   if (Object.values(dates).some((d) => d && !isIsoDate(d))) err("Date invalide.");
   if (months !== null && !(Number.isInteger(months) && months >= 1 && months <= 120)) err("Périodicité invalide (1 à 120 mois).");
-  const next = dates.next_due_on || (dates.last_service_on && months ? addMonths(dates.last_service_on, months) : null);
+  const next = dates.next_due_on || (dates.last_service_on && months ? plusMonths(dates.last_service_on, months) : null);
   const row = {
     name: str(fd, "name", 120), model: str(fd, "model", 120) || null, serial: str(fd, "serial", 80) || null, site: str(fd, "site", 300) || null,
     installed_on: dates.installed_on || null, last_service_on: dates.last_service_on || null, interval_months: months, next_due_on: next,
