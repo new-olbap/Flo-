@@ -67,7 +67,7 @@ def portal(url):
  Mme </option><option data-pro="1" value="4">SARL</option></select>
 <input id="f_contact_nom" placeholder="Nom de famille"><input id="f_contact_prenom" placeholder="Prénom">
 <select id="f_contact_statut" style="display:none"><option value="1" selected>Prospect PART</option><option value="2">Client PART</option></select>
-<div id="more" hidden><input id="f_contact_email" placeholder="Email"><input placeholder="Domicile"><input placeholder="Mobile 1"><textarea id="f_contact_adresse" placeholder="Adresse"></textarea>
+<div id="more" hidden style="margin-top:2500px"><input id="f_contact_email" placeholder="Email"><input placeholder="Domicile"><input placeholder="Mobile 1"><textarea id="f_contact_adresse" placeholder="Adresse"></textarea>
 <input id="cp" placeholder="Code postal"><input id="f_contact_ville" placeholder="Commune"></div><button type="submit">Créer la fiche</button></form></div>"""
  return '<h1>Accueil</h1>'+FINDBAR
 
@@ -152,7 +152,7 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
   assert 'Nom : Durand' in t and 'Téléphone : 06 11 22 33 44' in t
   assert not do(lambda:edge.locator('#f_contact_nom').count()), 'rien dans Edge avant le clic'
   p.get_by_role('button',name='Remplir dans Edge').click()
-  p.get_by_text('clique toi-même sur « Créer la fiche »',exact=False).last.wait_for()
+  p.get_by_text('La fiche est préparée dans Edge',exact=False).last.wait_for()
   transcript.append(('Bureau','[clic sur Remplir dans Edge]'));transcript.append(('Pénélope','Formulaire rempli dans Edge, à relire.'))
   form=do(lambda:edge.evaluate("[...document.querySelectorAll('#add-customer-form input,#add-customer-form textarea,#add-customer-form select')].map(e=>e.value).join('|')+'|'+!!window.bad"))
   assert form=='3|Durand|Zoé|1|||06 11 22 33 44|3 rue des Lilas|37000|Tours|false',form

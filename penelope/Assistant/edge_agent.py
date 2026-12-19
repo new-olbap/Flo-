@@ -131,7 +131,7 @@ def execute(request,recap):
    ensure()
    r=call(dict(action='fillClient',client=request['client'],confirmed=True))
   except extrabat.Error as e:return {'text':str(e)+' Vérifie Edge avant de recommencer.'},False
-  return {'text':'Rempli dans Edge\n'+recap+'\n\n'+r['notice'],'done':True},True
+  return {'text':r['notice']+'\n\n'+recap.split('\n',1)[1],'done':True},True
  token,offers=request
  try:r=call(dict(action='fillQuote',clientContext=token,confirmed=True,offers=offers))
  except extrabat.Error as e:return {'text':str(e)+' Vérifie Edge avant de recommencer.'},False

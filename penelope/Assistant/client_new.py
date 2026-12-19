@@ -39,8 +39,12 @@ def fill(page,data,check):
   field=page.locator(selector)
   field.fill(value,timeout=3000)
   field.press('Escape')  # ferme la suggestion de commune sans la choisir
- page.wait_for_timeout(300)
- require(check() and all(page.locator(s).input_value()==v for s,v in wanted.items()),'Saisie non confirmée. Vérifie le formulaire dans Edge.')
- page.locator(TEXT['nom']).scroll_into_view_if_needed()
+ # Le contrôle du compte lit le haut de la page : on y remonte après la saisie.
+ page.evaluate('scrollTo(0,0)')
+ page.wait_for_timeout(350)
+ require(check() and page.locator(TEXT['nom']).input_value()==wanted[TEXT['nom']],'Saisie non confirmée. Vérifie le formulaire dans Edge.')
+ # Extrabat peut corriger un champ (commune en majuscules) : on le signale sans bloquer, le bureau relit.
+ changed=[k for k,sel in TEXT.items() if sel in wanted and page.locator(sel).input_value().strip().casefold()!=wanted[sel].casefold()]
  page.bring_to_front()
- return dict(filled=True,notice='Formulaire rempli dans Edge. Relis-le, complète si besoin, puis clique toi-même sur « Créer la fiche ».')
+ return dict(filled=True,notice='La fiche est préparée dans Edge. Il ne reste plus qu’à la relire et à cliquer sur « Créer la fiche ».'
+  +(' À vérifier : '+', '.join(changed).replace('_',' ')+'.' if changed else ''))
