@@ -13,6 +13,8 @@ PARAMS={
  'type-adresse':[{'id':1,'libelle':'Principale'}],
  'type-telephone':[{'id':1,'libelle':'Portable'},{'id':2,'libelle':'Fixe'}],
 }
+ACTION_TYPES=[{'id':1,'libelle':'Appel téléphonique'},{'id':2,'libelle':'Rappel à faire'},{'id':3,'libelle':'Mail reçu'}]
+ACTIONS=[]
 # Deux Vidal et deux ballons pour vérifier que Pénélope demande avant de choisir.
 CLIENTS={
  101:{'id':101,'nom':'Martin','prenom':'Alice','email':'alice.martin@example.test','telephones':[{'number':'0611223344'}],'adresses':[{'description':'8 rue des Tilleuls','codePostal':'37000','ville':'Tours'}]},
@@ -49,6 +51,12 @@ def call(method,path,query=None,body=None):
  if method=='GET' and path=='/v1/articles':
   n,page=int(query.get('nbitem',100)),int(query.get('page',1))
   return ARTICLES[(page-1)*n:page*n]
+ if method=='GET' and path=='/v2/parametres/action/types':return ACTION_TYPES
+ m=re.fullmatch(r'/v1/client/(\d+)/action',path)
+ if method=='POST' and m:
+  if int(m[1]) not in CLIENTS or not all(x['action'] in {t['id'] for t in ACTION_TYPES} for x in body):raise extrabat.Error('Requête refusée par Extrabat, données à vérifier.')
+  ACTIONS.extend(dict(x,client=int(m[1]),id=len(ACTIONS)+1) for x in body)
+  return {'id':len(ACTIONS)}
  if method=='GET' and path=='/v3/profile':return {'user':{'id':1,'name':'Pénélope (démo)','defaultShopId':1}}
  if method=='GET' and path.startswith('/v1/parametres/') and path[15:] in PARAMS:return PARAMS[path[15:]]
  if method=='POST' and path=='/v1/client':

@@ -220,6 +220,9 @@ class Handler(BaseHTTPRequestHandler):
     elif self.path=='/quote-plan':
      import quote_plan
      result=quote_plan.prepare(json.loads(raw),lambda msg:infer(msg,local_only=True,estimate=True))
+    elif self.path=='/eml-read':
+     try:result={'mail':eml.read(raw)}
+     except ValueError as e:result=reply(str(e))
     elif self.path=='/eml':
      try:result={'message':eml.parse(raw)}
      except ValueError as e:result=reply(str(e))
@@ -250,7 +253,7 @@ class Handler(BaseHTTPRequestHandler):
     elif self.path=='/ask':
      request=json.loads(raw)
      if not cloud.matches(request):result=reply('Moteur changé. Rechargez la page pour vérifier le mode.')
-     elif extrabat.creds and cloud.key:result=api_agent.ask(request['q'][:700],request.get('history') or [])
+     elif extrabat.creds and cloud.key:result=api_agent.ask(request['q'][:8000],request.get('history') or [],request.get('mail'))
      else:result=ask(request['q'][:700])
     elif self.path=='/confirm':
      result,done=api_agent.confirm(json.loads(raw).get('token'))

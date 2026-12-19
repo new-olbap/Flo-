@@ -20,6 +20,18 @@ def parse(raw):
  refs=re.findall(r'<[^<>\s@]+@[^<>\s@]+>',str(m.get('References','')) or str(m.get('In-Reply-To','')))
  return {'subject':str(m.get('Subject',''))[:300],'body':text,'name':sender.display_name or sender.username,'email':sender.addr_spec,'mid':mid,'refs':refs[-12:],'root':hashlib.sha256((refs or [mid])[0].encode()).hexdigest(),'attached':any(m.iter_attachments())}
 
+def read(raw):
+ """Lecture d'un vrai mail pour l'agent : expéditeur, objet et texte. Aucun envoi possible depuis ici."""
+ m=BytesParser(policy=email.policy.default).parsebytes(raw)
+ addresses=getattr(m.get('From'),'addresses',[])
+ if len(addresses)!=1:raise ValueError('Expéditeur absent ou ambigu.')
+ part=m.get_body(preferencelist=('plain',))
+ if not part:raise ValueError('Mail sans texte brut. Copie-colle son contenu dans la discussion.')
+ text=part.get_content().strip()
+ if not text or len(text)>8000:raise ValueError('Texte absent ou supérieur à 8 000 caractères.')
+ s=addresses[0]
+ return f"De : {s.display_name} <{s.addr_spec}>\nObjet : {str(m.get('Subject',''))[:300]}\n\n{text}"+('\n\n(Pièce jointe non lue.)' if any(m.iter_attachments()) else '')
+
 def draft(data):
  if not data['body'].strip() or len(data['body'])>16000:raise ValueError('Brouillon vide ou trop long.')
  m=EmailMessage(policy=email.policy.SMTP)

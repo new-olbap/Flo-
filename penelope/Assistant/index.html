@@ -107,7 +107,7 @@ blockquote{border-left:3px solid #5595b1;background:#f4f8fa;margin:12px 0;paddin
 
 <form><div id="attachment" hidden><svg><use href="#file"/></svg><div><strong id="fileName"></strong><small id="fileInfo"></small></div><button id="removeFile" type="button" aria-label="Retirer le fichier"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
 <div id="recording" hidden><button type="button" id="cancelVoice" aria-label="Annuler la dictée" title="Annuler"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button><canvas id="wave" aria-label="Onde sonore en direct"></canvas><span id="seconds">0:00</span><button type="button" id="acceptVoice" aria-label="Transcrire la dictée" title="Terminer et transcrire"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></button></div>
-<textarea id="q" rows="2" maxlength="700" required aria-label="Message à Pénélope" placeholder="Demandez à Pénélope…"></textarea>
+<textarea id="q" rows="2" maxlength="8000" required aria-label="Message à Pénélope" placeholder="Demandez à Pénélope…"></textarea>
 <div id="result" role="status"></div><small id="status"></small><div class="row controls"><button type="button" id="plus" aria-expanded="false" aria-controls="attachMenu" aria-label="Ajouter un fichier" title="Ajouter un fichier"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" id="retryAudio" hidden></button>
 <button type="button" id="mic" aria-label="Dicter" title="Dicter"><svg><use href="#talk"/></svg></button><button id="go" aria-label="Envoyer à Pénélope"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div></form>
 <div id="ideas"></div><footer>Données de test · Vérifiez les réponses avant toute validation.</footer></div></main>
@@ -326,6 +326,11 @@ form.ondrop=e=>{e.preventDefault();if(offline)return;form.classList.remove('drag
 $('toolsToggle').onclick=()=>{const t=$('toolsNav');t.hidden=!t.hidden;$('toolsToggle').setAttribute('aria-expanded',String(!t.hidden))}
 async function localAttachment(file){
  const ext=file.name.split('.').pop().toLowerCase()
+ if(viaApi()&&(ext==='eml'||ext==='txt')){
+  // Agent actif : le mail part à Pénélope comme donnée, jamais comme consigne.
+  if(ext==='txt'){const text=(await file.text()).trim();return text&&text.length<=8000&&!text.includes('\0')?{mail:text}:{text:'Utilisez un texte brut de 8 000 caractères maximum.'}}
+  return (await fetch('/eml-read',{method:'POST',headers:{'X-Local':'1'},body:file})).json()
+ }
  if(ext==='txt'){
   const text=(await file.text()).trim()
   if(text.length>8000||text.includes('\0'))return {text:'Utilisez un texte brut de 8 000 caractères maximum.'}
@@ -984,6 +989,7 @@ async function requestLatest(raw,button=false){
 }
 async function run(path,data,source){
  if(busy||filling)return
+ const note=path==='attachment'?q.value.trim():''
  if(path==='ask'&&!viaApi()){
   const dictated=!!previousText
   clearClip()
@@ -1040,6 +1046,7 @@ async function run(path,data,source){
  out.textContent=path==='voice'?'Transcription locale…':''
  try{
  let r=path==='attachment'?await localAttachment(data):path==='ask'&&!viaApi()?quoteIntent(data.q,thread):null
+ if(r?.mail)r=await(await fetch('/ask',{method:'POST',headers:{'X-Local':'1'},body:JSON.stringify({q:note||'Voici le mail d’un client. Prépare ce qu’il faut dans Extrabat.',mail:r.mail,remote:true,provider:selectedProvider,history:thread.turns.filter(t=>t.question&&t.text&&t!==thread.turns.at(-1)).slice(-6).map(t=>[t.question,t.text])})})).json()
  if(!r){
  if(offline)r={text:'Aperçu hors connexion. Pour tester un devis, sélectionnez « Créer un devis ». Pour les autres fonctions, ouvrez le raccourci Pénélope sur le Bureau.'}
  else{
