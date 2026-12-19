@@ -20,8 +20,8 @@ export default async function AppLayout({ children, modal }: { children: React.R
           <HomecoMark size={34} className="shrink-0 md:hidden" />
           <form action="/clients" role="search" className="flex min-w-0 flex-1 items-center gap-2 bg-surface px-3 py-2 text-sm text-muted">
             <Search size={16} aria-hidden className="shrink-0" />
-            <label className="sr-only" htmlFor="recherche-globale">Rechercher un client</label>
-            <input id="recherche-globale" name="q" placeholder="Rechercher un client…" className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-muted" />
+            <label className="sr-only" htmlFor="recherche-globale">Rechercher un client, une adresse, un équipement, une intervention</label>
+            <input id="recherche-globale" name="q" placeholder="Client, adresse, équipement…" className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-muted" />
           </form>
           <Link href="/planifier" className="hidden items-center gap-2 bg-brand md:flex px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
             <Plus size={18} aria-hidden /> Planifier

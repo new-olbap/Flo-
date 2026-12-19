@@ -4,7 +4,7 @@ do $$ begin create role anon nologin; create role authenticated nologin;
 exception when duplicate_object then null; end $$;
 create schema auth;
 create schema if not exists extensions;
-grant usage on schema auth, public to anon, authenticated;
+grant usage on schema auth, public, extensions to anon, authenticated; -- comme sur Supabase
 create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
 create function auth.jwt() returns jsonb language sql stable as $$
   select nullif(current_setting('request.jwt.claims', true), '')::jsonb

@@ -220,6 +220,13 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - **Fiche client** : équipements et historique des interventions (technicien, équipement, compte rendu du bon) en premier ; la modification est repliée.
 - Les échéances « tous les n mois » gardent le jour du passage (`plusMonths`) ; vérification : `npx -y tsx src/lib/dates.check.mjs`.
 
+## Recherche dans le passé, sans accents (migration 0026)
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0026_recherche_sans_accents.sql` **avant** de fusionner, puis le test `supabase/tests/recherche.sql` : doit afficher `OK : recherche sans accents vérifiée`. Sans la migration, la recherche ne trouve plus rien.
+
+- La barre de recherche trouve les clients (nom, téléphone avec ou sans espaces, e-mail, adresse), les équipements (nom, marque, n° de série, adresse) et les comptes rendus des bons (date, technicien, extrait).
+- Accents et majuscules ignorés : « judaique » trouve « Judaïque ».
+
 ## Facture d’une intervention sans devis (migration 0025)
 
 1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0025_facture_sav.sql`, puis le test `supabase/tests/facture_sav.sql` : doit afficher `OK : facture SAV vérifiée`.
