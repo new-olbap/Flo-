@@ -113,6 +113,7 @@ export default async function Clients({ searchParams }: {
         </nav>
       </Card>
 
+      {rows.length === 200 && <p role="status" className="bg-accent-2/15 px-4 py-3 text-sm font-medium">Seules les 200 premières fiches sont affichées. Pour trouver un client, utilisez la recherche.</p>}
       {(rows.length > 0 || !(equipements.length || bons.length)) && <Card className="p-2 md:p-3">
         {rows.length === 0 ? (
           <p className="p-6 text-center text-muted">{q ? "Aucun résultat." : "Aucune fiche pour l’instant."}</p>

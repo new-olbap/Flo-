@@ -18,3 +18,10 @@ assert.equal(b.suivi.by, "l’équipe");
 assert.equal(x.suivi, undefined);
 assert.equal(x.enPause, undefined);
 console.log("OK : relances");
+
+// Rappel automatique : affiché seulement s'il a pu partir (portable ou e-mail), sinon on dit qu'il n'y en a pas eu.
+const { rappelAuto } = await import("./relances.ts");
+assert.equal(rappelAuto(undefined, { phone: "0612345678", email: null }), null);
+assert.equal(rappelAuto("2026-12-12T16:00:00Z", { phone: "06 12 34 56 78", email: null }), "Rappel automatique envoyé au client le 12 décembre");
+assert.equal(rappelAuto("2026-12-12T16:00:00Z", { phone: "05 56 11 22 03", email: "a@b.fr" }), "Rappel automatique envoyé au client le 12 décembre");
+assert.equal(rappelAuto("2026-12-12T16:00:00Z", { phone: "05 56 11 22 03", email: null }), "Aucun rappel automatique : ni portable ni e-mail");

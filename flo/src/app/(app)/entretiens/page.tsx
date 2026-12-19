@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, CheckCheck, MapPin, UserRoundSearch } from "lucide-react";
 import Contacter from "@/components/Contacter";
 import { publicUrl } from "@/lib/booking";
-import { texteEntretien } from "@/lib/relances";
+import { rappelAuto, rappelsAuto, texteEntretien } from "@/lib/relances";
 import Card from "@/components/Card";
 import { Notice, secondaryBtn } from "@/components/ui";
 import { addDays, fmt, todayIn } from "@/lib/dates";
@@ -33,11 +33,12 @@ export default async function Entretiens({ searchParams }: { searchParams: Promi
   const rows = (data ?? []) as unknown as Row[];
   const ids = rows.map((r) => r.id);
 
-  const [{ data: passages }, { data: appels }, team] = ids.length ? await Promise.all([
+  const [autos, { data: passages }, { data: appels }, team] = ids.length ? await Promise.all([
+    rappelsAuto(sb, rows),
     sb.from("appointments").select("equipment_id, starts_at, staff_id").in("equipment_id", ids).neq("status", "cancelled").order("starts_at", { ascending: false }),
     sb.from("follow_ups").select("ref_id, done_at, done_by").in("ref_id", ids).order("done_at", { ascending: false }),
     getTeam(sb),
-  ]) : [{ data: [] }, { data: [] }, []];
+  ]) : [new Map<string, string>(), { data: [] }, { data: [] }, []];
   const nom = new Map(team.map((m) => [m.user_id, m.name]));
   const now = new Date().toISOString();
   const prevu = new Map<string, string>(), dernier = new Map<string, { at: string; qui: string }>();
@@ -95,7 +96,7 @@ export default async function Entretiens({ searchParams }: { searchParams: Promi
           <ul className="divide-y divide-line">
             {list.map((r) => {
               const c = r.customer, client = [c?.first_name, c?.last_name].filter(Boolean).join(" ") || "Client";
-              const d = dernier.get(r.id), a = appel.get(r.id);
+              const d = dernier.get(r.id), a = appel.get(r.id), auto = rappelAuto(autos.get(r.id), c);
               return (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                   <div className="min-w-0 flex-1">
@@ -104,6 +105,7 @@ export default async function Entretiens({ searchParams }: { searchParams: Promi
                     <span className="block text-sm text-muted">
                       {d ? `Dernier passage le ${jourCourt(d.at)}${d.qui ? ` (${d.qui})` : ""}` : r.last_service_on ? `Dernier entretien le ${jourCourt(r.last_service_on)}` : "Aucun passage enregistré"}
                     </span>
+                    {auto && <span className="block text-sm text-muted">{auto}</span>}
                     {a && <span className="flex items-center gap-1 text-sm font-medium text-brand"><CheckCheck size={14} aria-hidden />Relancé le {fmt(a.at.slice(0, 10), { day: "numeric", month: "short" })} par {a.qui}</span>}
                   </div>
                   {prevu.has(r.id) ? <span className="rounded-lg bg-brand px-2 py-0.5 text-xs font-semibold text-white">RDV le {jourCourt(prevu.get(r.id)!)}</span> : <Echeance due={r.next_due_on} today={today} />}
