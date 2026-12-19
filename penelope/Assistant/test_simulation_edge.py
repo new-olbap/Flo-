@@ -55,6 +55,9 @@ def portal(url):
  if m and m[1] in FICHES:
   first,last,city,tel,street,qid,date,ref=FICHES[m[1]]
   return f"""<h1>{first} {last}</h1><p>{city}</p>{FINDBAR}
+<a href="#" class="actions_menu lien_menu" id="f_actions" onclick="document.getElementById('actions').hidden=false;return false">Actions</a>
+<div id="actions" hidden><a href="#" id="f_actions_ajouter" onclick="this.nextElementSibling.style.display='block';return false">Ajouter une action</a>
+<form id="add_action" style="display:none" action="https://www.myextrabat.com/clients/actions/ajouter/{m[1]}" onsubmit="window.bad=true;return false"><select id="type_action"><option>A faire</option></select><textarea id="f_actions_observations_textarea"></textarea><input type="submit" id="f_actions_valider" value="Valider"></form></div>
 <div class="blocAccClient"><div class="coordonnees-content"><a href="tel:{tel.replace(' ','')}">{tel}</a> <a href="mailto:{first.lower()}@example.test">{first.lower()}@example.test</a></div><div class="visuClientLigneAdr"><div>{street}</div><div>{city}</div></div></div>
 <h3>Devis (1)</h3><table><thead><tr><th>Date</th><th>Référence</th><th></th></tr></thead><tbody><tr><td>{date}</td><td>{ref}</td><td><a href="/clients/{m[1]}/devis/voir/{qid}">Voir</a></td></tr></tbody></table>{DRAFT}"""
  m=re.search(r'/clients/(\d+)/devis/voir/\d+$',url)
@@ -87,6 +90,8 @@ SCRIPT={
    lambda rs:('creer_client',{'civilite':'Mme','nom':'Durand','prenom':'Zoé','adresse':'3 rue des Lilas','code_postal':'37000','ville':'Tours','telephone':'0611223344'})],
  'Ouvre le dernier devis d’Alice Martin':[lambda rs:('chercher_client',{'terme':'Alice Martin'}),lambda rs:('ouvrir_client',{'numero':number(rs,'Alice')}),
    lambda rs:('dernier_devis',{}),lambda rs:rs[-1]['resultat']],
+ 'Note sur la fiche de Luc Martin : rappeler lundi pour le ballon':[lambda rs:('chercher_client',{'terme':'Luc Martin'}),lambda rs:('ouvrir_client',{'numero':number(rs,'Luc')}),
+   lambda rs:('ajouter_note',{'texte':'Rappeler lundi pour le ballon'})],
  'Fais un devis pour Martin avec un ballon 200 litres et une heure de main d’œuvre':[lambda rs:('chercher_client',{'terme':'Martin'}),
    lambda rs:'Deux clients : '+', '.join(f"{c['numero']}. {c['nom']} ({c['ville']})" for c in rs[-1]['choix'])+'. Lequel ?'],
  'Luc, et donne-moi aussi ses coordonnées':[lambda rs:('ouvrir_client',{'numero':edge_agent_number('Luc')}),lambda rs:('coordonnees_client',{}),
@@ -137,7 +142,7 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
  p.set_default_timeout(30000)
  try:
   p.goto('http://'+a.host);p.click('#skip')
-  p.get_by_text('Extrabat · Edge · v11.4',exact=True).wait_for()
+  p.get_by_text('Extrabat · Edge · v11.5',exact=True).wait_for()
   def say(q,expect):
    n=p.locator('#turns > *').count()
    p.fill('#q',q);p.click('#go')
@@ -159,6 +164,14 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
   assert form=='3|Durand|Zoé|1|||06 11 22 33 44|3 rue des Lilas|37000|Tours|false',form
   t=say('Ouvre le dernier devis d’Alice Martin','Dernier devis ouvert')
   assert 'DE-0388' in t and edge_agent.driver.picker.bound is None
+  t=say('Note sur la fiche de Luc Martin : rappeler lundi pour le ballon','Écrire une note sur la fiche dans Edge')
+  assert 'Note : Rappeler lundi pour le ballon' in t and 'Luc' in t
+  assert not do(lambda:edge.locator('#f_actions_observations_textarea:visible').count()), 'rien dans Edge avant le clic'
+  p.get_by_role('button',name='Remplir dans Edge').click()
+  p.get_by_text('La note est écrite dans Edge',exact=False).last.wait_for()
+  transcript.append(('Bureau','[clic sur Remplir dans Edge]'));transcript.append(('Pénélope','Note écrite dans Edge, à relire.'))
+  assert do(lambda:edge.locator('#f_actions_observations_textarea').input_value())=='Rappeler lundi pour le ballon'
+  assert do(lambda:edge.evaluate('!!window.bad'))==False, 'aucun clic sur Valider'
   t=say('Fais un devis pour Martin avec un ballon 200 litres et une heure de main d’œuvre','Lequel ?')
   assert 'Martin Luc' in t or 'Luc Martin' in t
   t=say('Luc, et donne-moi aussi ses coordonnées','Remplir un devis dans Edge')
@@ -172,7 +185,7 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
   assert do(lambda:edge.evaluate('!!window.bad'))==False, 'aucun clic sur Valider, Envoyer ni Ajouter un contact'
   assert do(lambda:edge.locator('#ttc').inner_text())=='1176.00'
   journal=list(a.db.execute('select kind,client from actions'))
-  assert journal==[('Extrabat · creer_client','Durand'),('Extrabat · remplir_devis','Luc Martin · Amboise')],journal
+  assert sorted(journal)==[('Extrabat · ajouter_note','Luc Martin · Amboise'),('Extrabat · creer_client','Durand'),('Extrabat · remplir_devis','Luc Martin · Amboise')],journal
   t=say('Ouvre son dernier devis','pièce commerciale est ouverte')
   # Capture : la page du brouillon est copiée sans script, la fiche reste liée.
   shot=pilot.Path(a.driver.run(dict(action='capture'),None,None)['file'])
@@ -180,7 +193,7 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
   shot.unlink();shot.with_suffix('.png').unlink(missing_ok=True)
   assert 'gcn_lignes' in html and '<script' not in html.lower() and a.driver.picker.bound
   print('\n'.join(f'{who} : {text}' for who,text in transcript))
-  print('\nOK simulation Edge : client introuvable, fiche client remplie sans la créer, homonymes, dernier devis, coordonnées, articles, devis rempli après le clic, rien validé, journal, garde du brouillon ouvert')
+  print('\nOK simulation Edge : client introuvable, fiche client remplie sans la créer, note écrite sans la valider, homonymes, dernier devis, coordonnées, articles, devis rempli après le clic, rien validé, journal, garde du brouillon ouvert')
  finally:
   p.screenshot(path=os.path.join(tempfile.gettempdir(),'simulation-penelope.png'))
   a.driver.filling_page=None  # le pilote refuse de fermer Edge sur un brouillon ouvert : c'est voulu, on lève la garde pour finir le test

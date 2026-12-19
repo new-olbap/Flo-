@@ -110,3 +110,7 @@ Ne pas publier le serveur local. Conserver les accès séparés. Ne placer aucun
 - Remplissage du devis confirmé sur le vrai Extrabat (19/12/2026, capture 185057 : ligne `BALLONECS200L`, 880,00 HT / 1056,00 TTC).
 - Quantités : après le choix de l'article, `td[name=qte]` devient `contenteditable`. `draft_fill.fill` reçoit `quantities` (centièmes), sélectionne la case, tape la valeur, Tab, puis relit la ligne et les totaux (un centime d'écart admis par unité, Extrabat arrondit sur le HT). Vu en simulation seulement.
 - Reste à faire : notes/actions sur la fiche (`//clients/actions/index/<id>`, formulaire d'ajout jamais vu).
+
+## Version 11.5
+
+- Notes : `client_note.py` ouvre « Actions » (`a#f_actions`), affiche `form#add_action` (`#f_actions_ajouter`), vérifie que son `action` vise la fiche liée, écrit dans `#f_actions_observations_textarea`, ne clique jamais sur `#f_actions_valider`. Type laissé sur « A faire ». Outil `ajouter_note`, action `fillNote`. D'après la capture 185248 ; vu en simulation seulement.
