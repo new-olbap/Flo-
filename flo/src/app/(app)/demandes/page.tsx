@@ -39,7 +39,7 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
     <main className="space-y-5">
       <Card className="space-y-4">
         <h1 className="text-2xl font-bold">Demandes</h1>
-        <p className="text-sm text-muted">Les demandes d’entretien et de SAV arrivent ici : formulaire en ligne, e-mails, ou appels saisis par le bureau. Une demande n’est pas un rendez-vous : « Planifier » propose le bon technicien et le bon créneau. Les installations se prennent par téléphone.</p>
+        <p className="text-sm text-muted">Formulaire en ligne, e-mails et appels. « Planifier » propose le bon technicien ; la demande passe alors en traitée.</p>
         <details open={!!sp.saisie} className="border border-line">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Saisir une demande reçue par téléphone</summary>
           <form action={addManualRequest} className="grid gap-4 border-t border-line p-4 sm:grid-cols-2">
@@ -104,13 +104,14 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
               {c?.email && <a href={`mailto:${c.email}`} className={`${secondaryBtn} flex items-center gap-2`}><Mail size={16} aria-hidden />{c.email}</a>}
               {c?.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} flex items-center gap-2`}><MapPin size={16} aria-hidden />{c.address}</a>}
             </div>
-            {r.status === "new" && !a && c && (
-              <Link href={`/planifier?${new URLSearchParams({ client: c.id, demande: r.id, ...(r.site && { adresse: r.site }), ...(r.equipment_id && { equipement: r.equipment_id }) })}`}
-                className={`${primaryBtn} inline-flex items-center gap-2`}><UserRoundSearch size={18} aria-hidden /> Planifier : trouver le bon technicien</Link>
-            )}
             {r.status === "new" && (
-              <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-                {[["1", a ? "Accepter" : "Marquer comme traitée", <Check key="i" size={16} aria-hidden />, primaryBtn], ["0", "Refuser", <X key="i" size={16} aria-hidden />, secondaryBtn]].map(([v, l, icon, cls]) => (
+              <div className="flex flex-wrap items-center gap-2">
+                {!a && c && (
+                  <Link href={`/planifier?${new URLSearchParams({ client: c.id, demande: r.id, ...(r.site && { adresse: r.site }), ...(r.equipment_id && { equipement: r.equipment_id }) })}`}
+                    className={`${primaryBtn} inline-flex items-center gap-2`}><UserRoundSearch size={18} aria-hidden /> Planifier</Link>
+                )}
+                {[["1", a ? "Accepter le créneau" : "Traitée sans rendez-vous", <Check key="i" size={16} aria-hidden />, a ? primaryBtn : secondaryBtn],
+                  ["0", "Refuser", <X key="i" size={16} aria-hidden />, `${secondaryBtn} border-transparent text-muted`]].map(([v, l, icon, cls]) => (
                   <form key={v as string} action={resolveRequest}>
                     <input type="hidden" name="id" value={r.id} /><input type="hidden" name="accept" value={v as string} /><input type="hidden" name="creneau" value={a ? "1" : ""} />
                     <button className={`${cls} flex items-center gap-2`}>{icon}{l}</button>

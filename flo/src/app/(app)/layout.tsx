@@ -23,8 +23,8 @@ export default async function AppLayout({ children, modal }: { children: React.R
             <label className="sr-only" htmlFor="recherche-globale">Rechercher un client</label>
             <input id="recherche-globale" name="q" placeholder="Rechercher un client…" className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-muted" />
           </form>
-          <Link href="/agenda/nouveau" className="hidden items-center gap-2 bg-brand md:flex px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-            <Plus size={18} aria-hidden /> Nouveau RDV
+          <Link href="/planifier" className="hidden items-center gap-2 bg-brand md:flex px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+            <Plus size={18} aria-hidden /> Planifier
           </Link>
           <div title={session.firstName} className="hidden h-10 w-10 place-items-center border border-line bg-surface font-bold uppercase text-ink md:grid">
             {session.firstName.charAt(0) || "?"}

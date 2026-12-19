@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Onglets from "@/components/Onglets";
 import Card from "@/components/Card";
 import { Notice } from "@/components/ui";
 import { fmt, todayIn } from "@/lib/dates";
@@ -18,6 +19,7 @@ export default async function Factures({ searchParams }: { searchParams: Promise
 
   return (
     <main className="space-y-5">
+      <Onglets groupe="devis" actif="/factures" />
       <Card className="space-y-3">
         <h1 className="text-2xl font-bold">Factures</h1>
         <p className="text-sm text-muted">Une facture se crée depuis un devis accepté (bouton « Créer la facture » sur le devis).{du > 0 && <> Reste à encaisser : <strong className="text-ink">{euros(du)}</strong>.</>}</p>

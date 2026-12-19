@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Onglets from "@/components/Onglets";
 import { ChevronLeft, ChevronRight, MapPin, MessageSquare, Navigation, Phone } from "lucide-react";
 import Card from "@/components/Card";
 import { primaryBtn, secondaryBtn } from "@/components/ui";
@@ -35,6 +36,7 @@ export default async function Tournee({ searchParams }: { searchParams: Promise<
 
   return (
     <main className="space-y-5">
+      <Onglets groupe="planning" actif="/tournee" />
       <Card className="space-y-4">
         <h1 className="text-2xl font-bold first-letter:uppercase">Tournée du {fmt(date, { weekday: "long", day: "numeric", month: "long" })}</h1>
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -228,3 +228,10 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - « Pas à facturer » (contrat, garantie) : l’intervention sort de « À faire ». Réversible.
 - « À faire » › Interventions à facturer : les SAV avec bon signé ces 90 derniers jours, sans facture.
 - Les pages légales décrivent maintenant Homeco Maintenance ; les champs `[À COMPLÉTER]` (raison sociale, SIRET, contacts) sont à remplir avec l’entreprise.
+
+## Ménage de l’interface
+
+- Menu à 8 entrées : Accueil, Demandes, À relancer, Entretiens, Planning (onglets Semaine · Agenda · Tournée), Clients, Devis et factures (onglets), Paramètres (Équipe, Catalogue, Prestations, Formulaire en ligne, Statistiques). Téléphone : Accueil, Planning, +, Entretiens, Plus.
+- Un seul bouton « Relancer ▾ » par ligne (appel, e-mail, SMS, WhatsApp selon ce qui est possible, message prêt) et « Relancé ». Les entretiens se relancent depuis Entretiens.
+- « Planifier » est le seul chemin pour créer une intervention (lien « créer directement » dans Planifier).
+- Devis et factures : 2 lignes au départ (+ Ajouter une ligne) ; TVA proposée = celle de la dernière facture, sinon 20 %.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Onglets from "@/components/Onglets";
 import { ChevronLeft, ChevronRight, MapPin, Phone, Route } from "lucide-react";
 import Card from "@/components/Card";
 import { secondaryBtn } from "@/components/ui";
@@ -63,6 +64,7 @@ export default async function Planning({ searchParams }: { searchParams: Promise
 
   return (
     <main className="space-y-5">
+      <Onglets groupe="planning" actif="/planning" />
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -138,9 +140,8 @@ export default async function Planning({ searchParams }: { searchParams: Promise
                           <td key={d} className={`space-y-1.5 p-1.5 ${d === today ? "bg-brand/5" : ""}`}>
                             {abs ? <span className="block rounded-lg bg-surface p-2 text-xs text-muted">Absent{abs.reason ? ` · ${abs.reason}` : ""}</span>
                               : list.map((a) => <Carte key={a.id} a={a} />)}
-                            {!abs && list.length === 0 && (
-                              <span className="block p-2 text-xs text-muted">{travaille.has(`${m.user_id}|${weekday(d)}`) ? "Libre" : "—"}</span>
-                            )}
+                            {!abs && list.length === 0 && (travaille.has(`${m.user_id}|${weekday(d)}`)
+                              ? <span className="sr-only">Libre</span> : <span className="block p-2 text-xs text-muted/70">Repos</span>)}
                           </td>
                         );
                       })}

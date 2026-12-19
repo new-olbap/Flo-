@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Card from "@/components/Card";
 import { Field, Notice, Select, primaryBtn } from "@/components/ui";
 import { fmt } from "@/lib/dates";
-import { NB_LIGNES, TVA_OPTIONS } from "@/lib/devis";
+import { NB_LIGNES, TVA_OPTIONS, tvaHabituelle } from "@/lib/devis";
 import { isUuid } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
 import LignesDevis from "../../../devis/nouveau/LignesDevis";
@@ -21,10 +21,11 @@ export default async function FactureIntervention({ params, searchParams }: { pa
   const { data } = await sb.rpc("agenda", { p_id: id });
   const a = (data as AgendaRow[] | null)?.[0];
   if (!a || !a.customer_id) notFound();
-  const [{ data: lien }, { data: bon }, { data: facture }] = await Promise.all([
+  const [{ data: lien }, { data: bon }, { data: facture }, tva] = await Promise.all([
     sb.from("appointments").select("quote_id, equipment:equipments(name)").eq("id", id).maybeSingle(),
     sb.from("interventions").select("report").eq("appointment_id", id).maybeSingle(),
     sb.from("invoices").select("id").eq("appointment_id", id).maybeSingle(),
+    tvaHabituelle(sb),
   ]);
   if (facture) redirect(`/factures/${facture.id}`);
   if (lien?.quote_id) redirect(`/devis/${lien.quote_id}#facture`);
@@ -46,7 +47,7 @@ export default async function FactureIntervention({ params, searchParams }: { pa
           <Field label="Objet" name="title" required minLength={2} maxLength={200} defaultValue={[a.service_name ?? "Intervention", eq].filter(Boolean).join(" · ") + ` du ${jour}`} />
           <LignesDevis n={NB_LIGNES} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Select label="TVA" name="tva" defaultValue="0" options={TVA_OPTIONS} />
+            <Select label="TVA" name="tva" defaultValue={tva} options={TVA_OPTIONS} />
             <Select label="Paiement" name="delai" defaultValue="0" options={[["0", "À réception"], ["15", "Sous 15 jours"], ["30", "Sous 30 jours"], ["45", "Sous 45 jours"]]} />
           </div>
           <p className="text-xs text-muted">Une facture émise ne se modifie plus et ne se supprime pas (une erreur se corrige par un avoir).</p>

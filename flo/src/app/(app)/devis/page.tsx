@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Onglets from "@/components/Onglets";
 import { Plus } from "lucide-react";
 import Card from "@/components/Card";
 import { Notice, primaryBtn } from "@/components/ui";
@@ -17,6 +18,7 @@ export default async function DevisListe({ searchParams }: { searchParams: Promi
 
   return (
     <main className="space-y-5">
+      <Onglets groupe="devis" actif="/devis" />
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Devis</h1>

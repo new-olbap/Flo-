@@ -171,10 +171,12 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
         </Card>
       )}
 
-      <Card className="space-y-4">
-        <h2 className="font-semibold">Déplacer ou modifier</h2>
-        <AppointmentForm id={a.id} values={values} team={team} {...opts} cancelHref={`/agenda?vue=jour&date=${a.day}`} />
-      </Card>
+      <details className="glass">
+        <summary className="cursor-pointer px-5 py-4 font-semibold">Déplacer ou modifier le rendez-vous</summary>
+        <div className="border-t border-line p-5">
+          <AppointmentForm id={a.id} values={values} team={team} {...opts} cancelHref={`/agenda/${a.id}`} />
+        </div>
+      </details>
     </main>
   );
 }

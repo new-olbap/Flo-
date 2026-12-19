@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Onglets from "@/components/Onglets";
 import { ChevronLeft, ChevronRight, Navigation, Plus } from "lucide-react";
 import Card from "@/components/Card";
 import { Notice, primaryBtn, secondaryBtn } from "@/components/ui";
@@ -52,6 +53,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
 
   return (
     <main className="space-y-5">
+      <Onglets groupe="planning" actif="/agenda" />
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold first-letter:uppercase">{title}</h1>

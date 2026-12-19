@@ -4,6 +4,7 @@ import Card from "@/components/Card";
 import { Field, Notice, inputCls, primaryBtn, secondaryBtn } from "@/components/ui";
 import { createClient, getSession } from "@/lib/supabase/server";
 import CopyButton from "@/components/CopyButton";
+import { REGLAGES } from "@/lib/nav";
 import { iaProvider } from "@/lib/ia";
 import { PROVIDERS } from "@/lib/imap";
 import { mailReady, type Backfill } from "@/lib/mail-sync";
@@ -61,6 +62,16 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
       <Card className="space-y-2">
         <h1 className="text-2xl font-bold">Paramètres</h1>
         <Notice {...await searchParams} />
+        <ul className="grid gap-2 pt-2 sm:grid-cols-2 lg:grid-cols-3">
+          {REGLAGES.filter((n) => !n.ownerOnly || session.role === "owner").map(({ href, label, desc, icon: Icon }) => (
+            <li key={href}>
+              <Link href={href} className="flex h-full items-start gap-3 rounded-lg bg-surface p-3 hover:bg-black/5">
+                <Icon size={20} aria-hidden className="mt-0.5 shrink-0 text-brand" />
+                <span><span className="block text-sm font-semibold">{label}</span><span className="block text-xs text-muted">{desc}</span></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Card>
 
       <Card className="space-y-4">

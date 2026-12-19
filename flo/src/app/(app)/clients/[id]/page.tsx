@@ -110,7 +110,7 @@ export default async function ClientDetail({ params, searchParams }: {
         )}
       </Card>
 
-      <details className="border border-line bg-white">
+      <details className="glass">
         <summary className="cursor-pointer px-5 py-4 font-semibold">Modifier la fiche</summary>
         <form action={updateCustomer} className="space-y-4 border-t border-line p-5">
           <input type="hidden" name="id" value={c.id} />

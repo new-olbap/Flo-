@@ -33,11 +33,15 @@ export const nomClient = (c: Contact) => [c.first_name, c.last_name].filter(Bool
 const longDate = (d: string) => fmt(d, { day: "numeric", month: "long", year: "numeric" });
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const CONTACT = "id, first_name, last_name, phone, email";
+const hello = (c: Pick<Contact, "first_name">) => `Bonjour${c.first_name ? ` ${c.first_name}` : ""},\n\n`;
+
+// Message de rappel d'entretien (page À relancer et page Entretiens). `url` : formulaire de demande en ligne.
+export const texteEntretien = (c: Pick<Contact, "first_name">, equipement: string, due: string, url: string, org: string) =>
+  `${hello(c)}L’entretien de votre ${equipement.toLowerCase()} arrive à échéance le ${longDate(due)}. Quelles sont vos disponibilités pour que nous passions ? Vous pouvez aussi faire votre demande ici :\n${url}\n\nCordialement,\n${org}`;
 
 export async function relances(sb: SupabaseClient, org: { name: string; slug: string; timezone: string }): Promise<Section[]> {
   const today = todayIn(org.timezone);
   const url = await publicUrl(`/r/${org.slug}`);
-  const hello = (c: Contact) => `Bonjour${c.first_name ? ` ${c.first_name}` : ""},\n\n`;
   const sign = `\n\nCordialement,\n${org.name}`;
 
   const [{ data: factures }, { data: avoirs }, { data: devis }, { data: mails }, { data: due }, { data: prospects }] = await Promise.all([
@@ -104,7 +108,7 @@ export async function relances(sb: SupabaseClient, org: { name: string; slug: st
     kind: "equipment", ref: e.id, c: e.customer!, voir: [`/entretiens/${e.id}`, "Équipement"],
     plan: `/planifier?${new URLSearchParams({ client: e.customer!.id, equipement: e.id })}`,
     why: `${e.name}${e.last_service_on ? ` · dernier entretien le ${longDate(e.last_service_on)}` : ""} · ${e.next_due_on < today ? "échéance dépassée depuis le" : "échéance le"} ${longDate(e.next_due_on)}`,
-    text: `${hello(e.customer!)}L’entretien de votre ${e.name.toLowerCase()} arrive à échéance le ${longDate(e.next_due_on)}. Quelles sont vos disponibilités pour que nous passions ? Vous pouvez aussi faire votre demande ici :\n${url}${sign}`,
+    text: texteEntretien(e.customer!, e.name, e.next_due_on, url, org.name),
   }));
 
   // 4. Prospects sans aucun rendez-vous depuis plus de PAUSE jours

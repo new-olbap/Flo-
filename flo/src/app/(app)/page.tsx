@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, BellRing, CalendarCheck, CircleCheck, FileSignature, Inbox, Receipt, UserRoundSearch } from "lucide-react";
+import { ArrowRight, BellRing, CalendarCheck, CircleCheck, FileSignature, Inbox, Receipt } from "lucide-react";
 import Card from "@/components/Card";
-import MiniCalendar from "@/components/MiniCalendar";
-import { primaryBtn, secondaryBtn } from "@/components/ui";
-import { addDays, fmt, nowTimeIn, startOfMonth, todayIn } from "@/lib/dates";
+import { secondaryBtn } from "@/components/ui";
+import { addDays, fmt, nowTimeIn, todayIn } from "@/lib/dates";
 import { after } from "next/server";
 import { suiteDevis } from "@/lib/bureau";
 import { syncNewMail } from "@/lib/mail-sync";
-import { aFaire, relances } from "@/lib/relances";
+import { aFaire, nomClient, relances } from "@/lib/relances";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { STATUS_LABEL, type AgendaRow } from "./agenda/types";
 
@@ -27,7 +26,7 @@ export default async function Dashboard() {
   after(() => syncNewMail(sb, session.user.id, org.name)); // nouveaux e-mails lus par l'IA, après l'affichage
 
   const [{ data }, { data: demandes }, { data: signes }, { data: passages }, { data: factures }, sections] = await Promise.all([
-    sb.rpc("agenda", { p_from: startOfMonth(today), p_to: addDays(today, 60) }),
+    sb.rpc("agenda", { p_from: today, p_to: addDays(today, 60) }),
     sb.from("requests").select("id, created_at, kind, customer:customers(first_name, last_name)").eq("status", "new").order("created_at").limit(100),
     sb.from("quotes").select("id, number, title, signed_at, created_at, customer:customers(first_name, last_name)").eq("status", "accepted").order("created_at").limit(200),
     sb.from("appointments").select("id, quote_id, ends_at").not("quote_id", "is", null).neq("status", "cancelled"), // migration 0024
@@ -59,8 +58,8 @@ export default async function Dashboard() {
       items: ((demandes ?? []) as unknown as { id: string; created_at: string; kind: string | null; customer: Nom }[]).map((r) => ({
         href: "/demandes", label: nom(r.customer), detail: `${r.kind === "sav" ? "SAV" : r.kind === "entretien" ? "Entretien" : "Demande"} · reçue le ${jour(r.created_at)}` })) },
     { titre: "Relances à faire", icon: <BellRing size={18} aria-hidden />, vide: "Tout est relancé.", tout: "/relances", total: nbRelances,
-      items: sections.map((s) => ({ s, n: s.rows.filter((r) => !r.enPause).length })).filter((x) => x.n).map(({ s, n }) => ({
-        href: "/relances", label: s.title, detail: `${n} à relancer` })) },
+      items: sections.flatMap((s) => s.rows.filter((r) => !r.enPause).map((r) => ({
+        href: s.kind === "equipment" ? "/entretiens" : "/relances", label: nomClient(r.c) || "Client", detail: r.why }))) },
     { titre: "Devis signés à planifier", icon: <FileSignature size={18} aria-hidden />, vide: "Tous les devis signés ont une intervention.", tout: "/devis",
       items: aPlanifier.map((q) => ({ href: `/devis/${q.id}`, label: nom(q.customer), detail: `Devis n° ${q.number} · ${q.title} · signé le ${jour(q.signed_at ?? q.created_at)}` })) },
     { titre: "Interventions à facturer", icon: <Receipt size={18} aria-hidden />, vide: "Rien à facturer.", tout: "/factures",
@@ -76,20 +75,14 @@ export default async function Dashboard() {
 
   return (
     <main className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand">Espace maintenance</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Bonjour{session.firstName ? `, ${session.firstName}` : ""}</h1>
-        <p className="mt-2 font-medium text-muted">
-          {total ? `${total} ${total > 1 ? "choses attendent" : "chose attend"} une action.` : "Tout est à jour."} {duJour.length} {duJour.length > 1 ? "interventions" : "intervention"} aujourd’hui.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Link href="/planifier" className={`${primaryBtn} flex items-center gap-2`}><UserRoundSearch size={16} aria-hidden /> Planifier une intervention</Link>
-          <Link href="/agenda" className={`${secondaryBtn} flex items-center gap-1`}>Voir l’agenda <ArrowRight size={16} aria-hidden /></Link>
+      <Card className="flex flex-wrap items-end justify-between gap-4 lg:col-span-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Bonjour{session.firstName ? `, ${session.firstName}` : ""}</h1>
+          <p className="mt-1 font-medium text-muted">
+            {total ? `${total} ${total > 1 ? "choses attendent" : "chose attend"} une action.` : "Tout est à jour."} {duJour.length} {duJour.length > 1 ? "interventions" : "intervention"} aujourd’hui.
+          </p>
         </div>
-      </Card>
-
-      <Card className="hidden lg:block">{/* sur téléphone, l'onglet Agenda suffit : la liste « À faire » passe en premier */}
-        <MiniCalendar today={today} busyDays={new Set(all.map((a) => a.day))} />
+        <Link href="/planning" className={`${secondaryBtn} flex items-center gap-1`}>Planning de la semaine <ArrowRight size={16} aria-hidden /></Link>
       </Card>
 
       <Card className="space-y-1 lg:col-span-2">
@@ -102,7 +95,6 @@ export default async function Dashboard() {
                 <span className={n ? "text-brand" : "text-muted"}>{n ? g.icon : <CircleCheck size={18} aria-hidden />}</span>
                 <h3 className={`flex-1 font-semibold ${n ? "" : "text-muted"}`}>{g.titre}</h3>
                 {n > 0 && <span className="rounded-full bg-accent-2 px-2 text-xs font-bold text-white">{n}</span>}
-                {n > 0 && <Link href={g.tout} className="text-sm text-brand hover:underline">Tout voir</Link>}
               </div>
               {n === 0 ? <p className="ml-7 text-sm text-muted">{g.vide}</p> : (
                 <ul className="ml-7 mt-2 space-y-1.5">
@@ -114,7 +106,7 @@ export default async function Dashboard() {
                       </Link>
                     </li>
                   ))}
-                  {g.items.length > 3 && <li className="text-sm text-muted">et {g.items.length - 3} de plus</li>}
+                  {n > 3 && <li><Link href={g.tout} className="text-sm text-brand hover:underline">Voir les {n - 3} autres</Link></li>}
                 </ul>
               )}
             </section>
