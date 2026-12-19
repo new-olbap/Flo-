@@ -340,7 +340,7 @@ class Bridge:
    self.account,self.base,self.readonly=account,base,readonly
    self.pending=None
    self.keep=keep
-   self.browser=None
+   self.browser=self.context=None
    try:
     if keep:
      self.context=self.play.chromium.launch_persistent_context(str(profile_dir(account,readonly)),channel='msedge',headless=False,accept_downloads=False)
@@ -359,10 +359,14 @@ class Bridge:
      self.page=self.context.new_page()
     self.page.set_default_timeout(4000)
     self.page.goto(base,wait_until='commit',timeout=20000)
-   except Exception:
+   except Exception as e:
+    # La cause technique est gardée : sans elle, une panne d'Edge ressemble à une panne de réseau.
+    cause=' Détail technique : '+type(e).__name__+' · '+(str(e).strip().splitlines() or [''])[0][:160]
+    launched=self.context is not None
     self._close_edge()
-    if keep:raise Stop("Impossible d’ouvrir le profil dédié ou le portail. Vérifiez que le profil n’est pas déjà ouvert.")
-    raise Stop('Le portail Extrabat ne répond pas. Vérifiez le réseau puis réessayez.')
+    if not launched:raise Stop('Edge n’a pas pu s’ouvrir sur ce PC.'+cause)
+    if keep:raise Stop("Impossible d’ouvrir le profil dédié ou le portail. Vérifiez que le profil n’est pas déjà ouvert."+cause)
+    raise Stop('Le portail Extrabat ne répond pas. Vérifiez le réseau puis réessayez.'+cause)
    if keep:return {'notice':('Observation uniquement. ' if readonly else 'Recette. ')+'Profil dédié ouvert. Si Extrabat le demande, connectez-vous dans Edge, puis cliquez sur Vérifier la page.'}
    if self.readonly:return {'notice':'Observation uniquement. Connectez-vous dans Edge puis utilisez Vérifier la page. Aucune saisie automatisée.'}
    return {'notice':'Connectez-vous directement dans Edge avec le compte dédié puis ouvrez le devis de test.'}
