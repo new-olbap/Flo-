@@ -296,7 +296,7 @@ if __name__=='__main__':
  if '--demo-api' in sys.argv:
   import extrabat_demo
   extrabat_demo.enable()
-  print('Mode démo v10.4 : faux Extrabat en mémoire, rien n’est envoyé à Extrabat.')
+  print('Mode démo v10.5 : faux Extrabat en mémoire, rien n’est envoyé à Extrabat.')
  if '--test' not in sys.argv:
   cloud.restore()
   if not extrabat.DEMO:extrabat.restore()

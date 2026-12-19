@@ -57,6 +57,8 @@ def call(method,path,query=None,body=None):
   if int(m[1]) not in CLIENTS or not all(x['action'] in {t['id'] for t in ACTION_TYPES} for x in body):raise extrabat.Error('Requête refusée par Extrabat, données à vérifier.')
   ACTIONS.extend(dict(x,client=int(m[1]),id=len(ACTIONS)+1) for x in body)
   return {'id':len(ACTIONS)}
+ m=re.fullmatch(r'/v1/article/(\d+)',path)
+ if method=='GET' and m:return [a for a in ARTICLES if a['id']==int(m[1])]
  if method=='GET' and path=='/v3/profile':return {'user':{'id':1,'name':'Pénélope (démo)','defaultShopId':1}}
  if method=='GET' and path.startswith('/v1/parametres/') and path[15:] in PARAMS:return PARAMS[path[15:]]
  if method=='POST' and path=='/v1/client':

@@ -6,7 +6,12 @@ import cloud,extrabat
 
 def norm(t):return ''.join(c for c in unicodedata.normalize('NFD',str(t or '').casefold()) if not unicodedata.combining(c)).strip()
 def money(x):return Decimal(str(x or '0').replace(',','.')).quantize(Decimal('.01'),ROUND_HALF_UP)
-def plain(d):return format(d.normalize(),'f')  # 10 et non 1E+1
+def plain(d):return format(d.normalize(),'f').replace('.',',')  # 10 et non 1E+1, virgule française
+def eur(d):return f'{d:.2f}'.replace('.',',')
+def plain_text(t):
+ # La page affiche du texte brut : on retire le Markdown que certains modèles ajoutent malgré la consigne.
+ t=re.sub(r'\*\*|__|`','',str(t or ''))
+ return re.sub(r'(?m)^#{1,6}\s+','',t).strip()
 def require(test,reason):
  if not test:raise extrabat.Error(reason)
 
@@ -36,9 +41,16 @@ def first(path):
  return items[0]['id']
 
 # Lectures
+def compact(c):
+ # Une fiche Extrabat compte des dizaines de champs : seuls ceux utiles au bureau partent au modèle.
+ out={'id':c.get('id'),'civilite':(c.get('civilite') or {}).get('libelle'),'nom':c.get('nom'),'prenom':c.get('prenom'),'email':c.get('email'),
+  'telephones':[t.get('number') for t in c.get('telephones') or [] if t.get('number')],
+  'adresses':[' '.join(str(x.get(k) or '') for k in ('description','codePostal','ville')).strip() for x in c.get('adresses') or []],
+  'observation':(c.get('observation') or '')[:300]}
+ return {k:v for k,v in out.items() if v}
 def chercher_client(a):
  rows=extrabat.call('GET','/v2/clients',{'q':a['terme'],'include':'telephone,adresse','nbitem':10})
- return rows or {'resultat':f"Aucun client trouvé pour « {a['terme']} ». Réponds exactement cela. N’invente aucun client."}
+ return [compact(c) for c in rows] or {'resultat':f"Aucun client trouvé pour « {a['terme']} ». Réponds exactement cela. N’invente aucun client."}
 def fiche_client(a):return extrabat.call('GET',f"/v3/client/{int(a['client_id'])}",{'include':'telephone,adresse'})
 def devis_client(a):
  rows=extrabat.call('GET','/v1/pieces',{'types':'devis','clients':int(a['client_id']),'order':'piece.date:desc','nbitem':10})
@@ -78,8 +90,12 @@ def creer_devis(a):
  body_lines,recap=[],[]
  ht=tva=Decimal(0)
  for i,line in enumerate(lines,1):
-  art=cat.get(int(line['article_id']))
-  require(art,f"Article {line['article_id']} absent du catalogue. Cherchez-le avec chercher_article.")
+  art_id=int(line['article_id'])
+  require(art_id in cat,f"Article {art_id} absent du catalogue. Cherchez-le avec chercher_article.")
+  # Prix relu à la préparation : le catalogue en mémoire peut dater de quelques heures.
+  fresh=extrabat.call('GET',f'/v1/article/{art_id}')
+  require(isinstance(fresh,list) and len(fresh)==1,f'Article {art_id} illisible dans Extrabat.')
+  art=fresh[0]
   qty=Decimal(str(line['quantite']))
   require(0<qty<=999 and qty==qty.quantize(Decimal('.01')),'Quantité à vérifier.')
   require(tva_rate(art) is not None,f"TVA absente sur l’article {art.get('code')}.")
@@ -93,7 +109,7 @@ def creer_devis(a):
    'poids':float(Decimal(str(art.get('poids') or 0))),'numeroSousCommande':0,'datePrevisionnelleSousCommande':None,'canceled':'0','quantiteEnfant':0,
    'floatting':'','typeCommission':0,'pourcentageCommission':0,'userCommission':0,'prixAchat':0,'quantiteConditionnement':1,'transformeEn':0,
    'piece':None,'tauxRemise':0})
-  recap.append(f"{plain(qty)} × {art.get('code')} {art.get('libelle')} · {pu} € HT · TVA {plain(rate)} % · {lht} € HT")
+  recap.append(f"{plain(qty)} × {art.get('code')} {art.get('libelle')} · {eur(pu)} € HT · TVA {plain(rate)} % · {eur(lht)} € HT")
  place=(client.get('adresses') or [{}])[0]
  where=' '.join(str(place.get(k) or '') for k in ('description','codePostal','ville')).strip()
  shop=extrabat.call('GET','/v3/profile')['user']['defaultShopId']
@@ -102,7 +118,7 @@ def creer_devis(a):
   'totalHT':float(ht),'totalTVA':float(tva),'totalTTC':float(ht+tva),'escompte':0,'portHT':0,'portTTC':0,'portTVA':0,
   'blFrsNum':'','blFrsDate':'','adresseFacturation':where,'adresseLivraison':where,'client':int(a['client_id']),'lignes':body_lines}
  head=['Créer le devis',f"Client : {client.get('prenom') or ''} {client.get('nom') or ''} ({int(a['client_id'])}) · {where}".replace('  ',' '),'Titre : '+a['titre']]
- return ('POST',f"/v1/client/{int(a['client_id'])}/devis",None,body),'\n'.join(head+recap+[f'Total : {ht} € HT · {tva} € TVA · {ht+tva} € TTC'])
+ return ('POST',f"/v1/client/{int(a['client_id'])}/devis",None,body),'\n'.join(head+recap+[f'Total : {eur(ht)} € HT · {eur(tva)} € TVA · {eur(ht+tva)} € TTC'])
 
 PARAMS={'civilites':'/v1/parametres/civilites','statuts':'/v1/parametres/client-statuts','origines':'/v1/parametres/origines-contact','types_note':'/v2/parametres/action/types'}
 def parametres_client(a):
@@ -118,7 +134,7 @@ def ajouter_note(a):
  who=f"{client.get('prenom') or ''} {client.get('nom') or ''}".strip()
  return ('POST',f"/v1/client/{int(a['client_id'])}/action",None,body),f"Ajouter une note sur la fiche\nClient : {who} ({int(a['client_id'])})\nType : {a['type']}\n{text}"
 
-READS={'parametres_client':parametres_client,'chercher_client':chercher_client,'fiche_client':fiche_client,'devis_client':devis_client,'chercher_article':chercher_article}
+READS={'parametres_client':parametres_client,'chercher_client':chercher_client,'fiche_client':lambda a:compact(fiche_client(a)),'devis_client':devis_client,'chercher_article':chercher_article}
 WRITES={'creer_client':creer_client,'creer_devis':creer_devis,'ajouter_note':ajouter_note}
 
 def fn(name,description,properties,required):
@@ -138,7 +154,7 @@ TOOLS=[
   {'client_id':I,'titre':S,'lignes':{'type':'array','items':{'type':'object','properties':{'article_id':I,'quantite':{'type':'number'}},'required':['article_id','quantite'],'additionalProperties':False}}},['client_id','titre','lignes']),
 ]
 SYSTEM='''Tu es Pénélope, l’assistante du bureau de Homeco Chauffage (chauffagiste). Tu travailles dans Extrabat avec les outils fournis.
-Réponds en français, court et concret.
+Réponds en français, court et concret, en texte brut : pas de Markdown (ni astérisques, ni #, ni tableaux).
 Tout nom, identifiant, téléphone, adresse, article ou prix que tu cites doit venir d’un résultat d’outil de cette conversation. Si l’outil ne trouve rien, dis « aucun résultat » et n’invente rien.
 Avant toute création, cherche le client. Plusieurs résultats possibles : liste-les et demande lequel. Doublon probable : ne crée rien.
 La main-d’œuvre (à l’heure) et le déplacement sont des articles séparés du catalogue : cherche « main d’œuvre » ou « déplacement » avec chercher_article et ajoute-les comme lignes quand on les demande. Ils ne sont jamais compris dans le prix des autres articles.
@@ -164,7 +180,7 @@ def ask(q,history=(),mail=None):
  for _ in range(8):
   message=cloud.converse(messages,TOOLS)
   calls=message.get('tool_calls') or []
-  if not calls:return {'text':(message.get('content') or '').strip() or 'Pas de réponse. Reformulez.'}
+  if not calls:return {'text':plain_text(message.get('content')) or 'Pas de réponse. Reformulez.'}
   messages.append(message)
   for call in calls:
    name=call['function']['name']

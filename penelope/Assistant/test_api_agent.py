@@ -12,6 +12,7 @@ calls=[]
 def fake(method,path,query=None,body=None):
  calls.append((method,path,query,body))
  if path=='/v1/articles':return ARTICLES if query['page']==1 else []
+ if path.startswith('/v1/article/'):return [a for a in ARTICLES if a['id']==int(path.rsplit('/',1)[1])]
  if path=='/v2/clients':return [{'id':42,'nom':'Martin','prenom':'Alice'}]
  if path=='/v3/client/42':return {'id':42,'nom':'Martin','prenom':'Alice','adresses':[{'description':'8 rue des Tilleuls','codePostal':'37000','ville':'Tours'}]}
  if path=='/v3/profile':return {'user':{'defaultShopId':7}}
@@ -43,7 +44,7 @@ with patch.object(extrabat,'call',side_effect=fake):
  seen,p=model(tool('creer_devis',{'client_id':42,'titre':'Ballon 200 L','lignes':[{'article_id':11,'quantite':2},{'article_id':12,'quantite':1}]}))
  with p:r=api_agent.ask('Fais le devis')
  assert r['confirm'] and not [c for c in calls if c[0]=='POST']
- assert 'Total : 245.50 € HT · 44.55 € TVA · 290.05 € TTC' in r['text'] and 'Alice Martin (42) · 8 rue des Tilleuls 37000 Tours' in r['text']
+ assert 'Total : 245,50 € HT · 44,55 € TVA · 290,05 € TTC' in r['text'] and 'Alice Martin (42) · 8 rue des Tilleuls 37000 Tours' in r['text']
  out,done=api_agent.confirm(r['confirm'])
  assert out['done'] and 'DE-099' in out['text'] and done[0]=='creer_devis'
  method,path,_,body=calls[-1]
@@ -74,15 +75,21 @@ import extrabat_demo
 with patch.object(extrabat,'call',extrabat_demo.call),patch.object(extrabat,'DEMO',True):
  api_agent.catalog['at']=-1e9
  assert [c['prenom'] for c in api_agent.chercher_client({'terme':'vidal'})]==['Louis','Jeanne']
+ assert api_agent.chercher_client({'terme':'alice'})==[{'id':101,'nom':'Martin','prenom':'Alice','email':'alice.martin@example.test','telephones':['0611223344'],'adresses':['8 rue des Tilleuls 37000 Tours']}]
+ assert api_agent.plain_text('## Devis\n**Total** : `563 €`')=='Devis\nTotal : 563 €'
  assert [a['code'] for a in api_agent.chercher_article({'terme':'ballon'})]==['BAL150','BAL200']
  assert 'Aucun client trouvé pour « Dupont »' in api_agent.chercher_client({'terme':'Dupont'})['resultat']
  assert 'Aucun article' in api_agent.chercher_article({'terme':'pompe à chaleur'})['resultat']
  for term,code in [('ballon 200 litres','BAL200'),('main d\'oeuvre','MO'),('main-d’œuvre','MO'),('radiateurs','RAD1000')]:
   assert api_agent.chercher_article({'terme':term})[0]['code']==code,term
  assert api_agent.parametres_client({})['statuts']==['Client','Prospect']
+ extrabat_demo.ARTICLES[1]['prix']='479.00'  # prix changé dans Extrabat après lecture du catalogue
  request,recap=api_agent.creer_devis({'client_id':101,'titre':'Ballon 200 L','lignes':[{'article_id':2,'quantite':1},{'article_id':7,'quantite':2}]})
- assert 'Total : 563.00 € HT · 56.30 € TVA · 619.30 € TTC' in recap
- assert '2 × MO Main-d’œuvre (heure) · 52.00 € HT · TVA 10 % · 104.00 € HT' in recap
+ assert '479,00 € HT' in recap
+ extrabat_demo.ARTICLES[1]['prix']='459.00'
+ request,recap=api_agent.creer_devis({'client_id':101,'titre':'Ballon 200 L','lignes':[{'article_id':2,'quantite':1},{'article_id':7,'quantite':2}]})
+ assert 'Total : 563,00 € HT · 56,30 € TVA · 619,30 € TTC' in recap
+ assert '2 × MO Main-d’œuvre (heure) · 52,00 € HT · TVA 10 % · 104,00 € HT' in recap
  api_agent.pending['t']=(1e18,'creer_devis',{},request,recap)
  out,done=api_agent.confirm('t')
  assert out['text'].startswith('Fait en démo, rien envoyé à Extrabat · id 503 · code D-0503') and done
