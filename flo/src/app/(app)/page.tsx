@@ -1,107 +1,126 @@
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, BellRing, CalendarCheck, CircleCheck, FileSignature, Inbox, Receipt, UserRoundSearch } from "lucide-react";
 import Card from "@/components/Card";
 import MiniCalendar from "@/components/MiniCalendar";
-import WeekChart, { type DayStat } from "@/components/WeekChart";
 import { primaryBtn, secondaryBtn } from "@/components/ui";
-import { addDays, addMonths, fmt, nowTimeIn, startOfMonth, startOfWeek, todayIn } from "@/lib/dates";
+import { addDays, fmt, nowTimeIn, startOfMonth, todayIn } from "@/lib/dates";
 import { after } from "next/server";
+import { suiteDevis } from "@/lib/bureau";
 import { syncNewMail } from "@/lib/mail-sync";
+import { aFaire, relances } from "@/lib/relances";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { STATUS_LABEL, type AgendaRow } from "./agenda/types";
 
+type Nom = { first_name: string | null; last_name: string | null } | null;
+type Item = { href: string; label: string; detail: string };
+type Groupe = { titre: string; icon: React.ReactNode; vide: string; items: Item[]; tout: string; total?: number };
+
+const nom = (c: Nom) => [c?.first_name, c?.last_name].filter(Boolean).join(" ") || "Client";
+const jour = (iso: string) => fmt(iso.slice(0, 10), { day: "numeric", month: "short" });
+
+// L'écran d'accueil du bureau : tout ce qui attend une action, du plus urgent au moins urgent, avec un lien direct.
 export default async function Dashboard() {
   const session = (await getSession())!;
-  const tz = session.organization!.timezone;
-  const today = todayIn(tz), now = nowTimeIn(tz);
-  const monthStart = startOfMonth(today), nextMonth = addMonths(today, 1), prevMonth = addMonths(today, -1);
-  const chartFrom = addDays(today, -29);
-
+  const org = session.organization!;
+  const today = todayIn(org.timezone), now = nowTimeIn(org.timezone);
   const sb = await createClient();
-  after(() => syncNewMail(sb, session.user.id, session.organization!.name)); // nouveaux e-mails lus par l'IA, après l'affichage
-  const [{ data }, { count: prospects }] = await Promise.all([
-    sb.rpc("agenda", { p_from: chartFrom < prevMonth ? chartFrom : prevMonth, p_to: addDays(today, 60) }),
-    sb.from("customers").select("id", { count: "exact", head: true }).eq("kind", "prospect").gte("created_at", monthStart),
-  ]);
-  const all = (data ?? []) as AgendaRow[];
-  const active = all.filter((a) => a.status !== "cancelled");
-  const inMonth = (a: AgendaRow) => a.day >= monthStart && a.day < nextMonth;
+  after(() => syncNewMail(sb, session.user.id, org.name)); // nouveaux e-mails lus par l'IA, après l'affichage
 
-  const rdvMonth = active.filter(inMonth).length;
-  const rdvPrev = active.filter((a) => a.day >= prevMonth && a.day < monthStart).length;
-  const monthAll = all.filter(inMonth);
-  const cancelRate = monthAll.length ? Math.round((100 * monthAll.filter((a) => a.status === "cancelled").length) / monthAll.length) : 0;
+  const [{ data }, { data: demandes }, { data: signes }, { data: passages }, { data: factures }, sections] = await Promise.all([
+    sb.rpc("agenda", { p_from: startOfMonth(today), p_to: addDays(today, 60) }),
+    sb.from("requests").select("id, created_at, kind, customer:customers(first_name, last_name)").eq("status", "new").order("created_at").limit(100),
+    sb.from("quotes").select("id, number, title, signed_at, created_at, customer:customers(first_name, last_name)").eq("status", "accepted").order("created_at").limit(200),
+    sb.from("appointments").select("id, quote_id, ends_at").not("quote_id", "is", null).neq("status", "cancelled"), // migration 0024
+    sb.from("invoices").select("quote_id").not("quote_id", "is", null),
+    relances(sb, org),
+  ]);
+  const all = ((data ?? []) as AgendaRow[]).filter((a) => a.status !== "cancelled");
   const pending = all.filter((a) => a.status === "pending" && a.day >= today);
+  const duJour = all.filter((a) => a.day === today);
   // fin < début = le rendez-vous se termine après minuit
-  const upcoming = active.filter((a) => a.day > today || (a.day === today && (a.end_time > now || a.end_time < a.start_time))).slice(0, 5);
-  const weekStart = startOfWeek(today);
-  const weekTotal = active.filter((a) => a.day >= weekStart && a.day <= addDays(weekStart, 6)).length;
-  const busyDays = new Set(active.filter(inMonth).map((a) => a.day));
-  const chart: DayStat[] = Array.from({ length: 30 }, (_, i) => {
-    const day = addDays(chartFrom, i);
-    return {
-      day, short: fmt(day, { weekday: "short", day: "numeric" }), long: fmt(day, { weekday: "long", day: "numeric", month: "long" }),
-      rdv: active.filter((a) => a.day === day).length, annules: all.filter((a) => a.day === day && a.status === "cancelled").length,
-    };
-  });
-  const diff = rdvMonth - rdvPrev;
-  const kpis = [
-    { value: rdvMonth, label: "RDV ce mois", note: rdvPrev ? `${diff >= 0 ? "+" : ""}${diff} vs mois dernier` : "ce mois-ci", href: "/agenda?vue=mois" },
-    { value: prospects ?? 0, label: "Nouveaux prospects", note: "ce mois-ci", href: "/clients?vue=prospects" },
-    { value: pending.length, label: "À confirmer", note: pending.length ? "à traiter" : "rien en attente", urgent: pending.length > 0, href: pending[0] ? `/agenda/${pending[0].id}` : "/agenda" },
-    { value: `${cancelRate} %`, label: "Annulations", note: "ce mois-ci", href: "/agenda?vue=mois" },
+  const upcoming = all.filter((a) => a.day > today || (a.day === today && (a.end_time > now || a.end_time < a.start_time))).slice(0, 6);
+  type Q = { id: string; number: number; title: string; signed_at: string | null; created_at: string; customer: Nom };
+  const { aPlanifier, aFacturer } = suiteDevis((signes ?? []) as unknown as Q[], (passages ?? []) as { id: string; quote_id: string; ends_at: string }[],
+    new Set((factures ?? []).map((f) => f.quote_id as string)));
+  const nbRelances = aFaire(sections);
+
+  const groupes: Groupe[] = [
+    { titre: "Demandes à traiter", icon: <Inbox size={18} aria-hidden />, vide: "Aucune nouvelle demande.", tout: "/demandes",
+      items: ((demandes ?? []) as unknown as { id: string; created_at: string; kind: string | null; customer: Nom }[]).map((r) => ({
+        href: "/demandes", label: nom(r.customer), detail: `${r.kind === "sav" ? "SAV" : r.kind === "entretien" ? "Entretien" : "Demande"} · reçue le ${jour(r.created_at)}` })) },
+    { titre: "Relances à faire", icon: <BellRing size={18} aria-hidden />, vide: "Tout est relancé.", tout: "/relances", total: nbRelances,
+      items: sections.map((s) => ({ s, n: s.rows.filter((r) => !r.enPause).length })).filter((x) => x.n).map(({ s, n }) => ({
+        href: "/relances", label: s.title, detail: `${n} à relancer` })) },
+    { titre: "Devis signés à planifier", icon: <FileSignature size={18} aria-hidden />, vide: "Tous les devis signés ont une intervention.", tout: "/devis",
+      items: aPlanifier.map((q) => ({ href: `/devis/${q.id}`, label: nom(q.customer), detail: `Devis n° ${q.number} · ${q.title} · signé le ${jour(q.signed_at ?? q.created_at)}` })) },
+    { titre: "Interventions à facturer", icon: <Receipt size={18} aria-hidden />, vide: "Rien à facturer.", tout: "/factures",
+      items: aFacturer.map(({ devis: q, rdv }) => ({ href: `/agenda/${rdv}`, label: nom(q.customer), detail: `Devis n° ${q.number} · ${q.title}` })) },
+    { titre: "Rendez-vous à confirmer", icon: <CalendarCheck size={18} aria-hidden />, vide: "Aucun rendez-vous en attente.", tout: "/agenda",
+      items: pending.map((a) => ({ href: `/agenda/${a.id}`, label: a.customer_name ?? "Sans client", detail: `${fmt(a.day, { weekday: "short", day: "numeric", month: "short" })} à ${a.start_time}` })) },
   ];
+  const total = groupes.reduce((n, g) => n + (g.total ?? g.items.length), 0);
   const dayLabel = (d: string) => d === today ? "Aujourd’hui" : d === addDays(today, 1) ? "Demain" : fmt(d, { weekday: "short", day: "numeric", month: "short" });
 
   return (
     <main className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-      <Card className="relative overflow-hidden lg:col-span-2">
-        <div className="relative">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Espace maintenance</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Bonjour{session.firstName ? `, ${session.firstName}` : ""}</h1>
-          <p className="mt-2 max-w-xs font-medium text-muted">
-            {pending.length ? `${pending.length} rendez-vous à confirmer.` : "Tout est à jour."} {weekTotal} rendez-vous cette semaine.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href="/agenda/nouveau" className={`${primaryBtn} flex items-center gap-2`}><Plus size={16} aria-hidden /> Nouveau rendez-vous</Link>
-            <Link href="/agenda" className={`${secondaryBtn} flex items-center gap-1 bg-bg`}>Voir l’agenda <ArrowRight size={16} aria-hidden /></Link>
-          </div>
+      <Card className="lg:col-span-2">
+        <p className="text-xs font-semibold uppercase tracking-widest text-brand">Espace maintenance</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Bonjour{session.firstName ? `, ${session.firstName}` : ""}</h1>
+        <p className="mt-2 font-medium text-muted">
+          {total ? `${total} ${total > 1 ? "choses attendent" : "chose attend"} une action.` : "Tout est à jour."} {duJour.length} {duJour.length > 1 ? "interventions" : "intervention"} aujourd’hui.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link href="/planifier" className={`${primaryBtn} flex items-center gap-2`}><UserRoundSearch size={16} aria-hidden /> Planifier une intervention</Link>
+          <Link href="/agenda" className={`${secondaryBtn} flex items-center gap-1`}>Voir l’agenda <ArrowRight size={16} aria-hidden /></Link>
         </div>
       </Card>
 
-      <Card>
-        <MiniCalendar today={today} busyDays={busyDays} />
+      <Card className="hidden lg:block">{/* sur téléphone, l'onglet Agenda suffit : la liste « À faire » passe en premier */}
+        <MiniCalendar today={today} busyDays={new Set(all.map((a) => a.day))} />
       </Card>
 
-      <div className="grid grid-cols-2 gap-5 md:grid-cols-4 lg:col-span-3">
-        {kpis.map((k) => (
-          <Card key={k.label} interactive className="p-0">
-            <Link href={k.href} className="block p-4 md:p-5">
-              <p className="text-3xl font-bold">{k.value}</p>
-              <p className="mt-1 text-sm text-muted">{k.label}</p>
-              <span className={`mt-3 inline-block px-2 py-0.5 text-xs font-semibold ${k.urgent ? "bg-accent-2 text-white" : "bg-surface text-ink"}`}>{k.note}</span>
-            </Link>
-          </Card>
-        ))}
-      </div>
-
-      <Card className="lg:col-span-2">
-        <h2 className="mb-2 font-semibold">Activité</h2>
-        <WeekChart data={chart} />
+      <Card className="space-y-1 lg:col-span-2">
+        <h2 className="mb-2 text-lg font-semibold">À faire</h2>
+        {groupes.map((g) => {
+          const n = g.total ?? g.items.length;
+          return (
+            <section key={g.titre} className="border-t border-line py-3 first-of-type:border-0">
+              <div className="flex items-center gap-2">
+                <span className={n ? "text-brand" : "text-muted"}>{n ? g.icon : <CircleCheck size={18} aria-hidden />}</span>
+                <h3 className={`flex-1 font-semibold ${n ? "" : "text-muted"}`}>{g.titre}</h3>
+                {n > 0 && <span className="rounded-full bg-accent-2 px-2 text-xs font-bold text-white">{n}</span>}
+                {n > 0 && <Link href={g.tout} className="text-sm text-brand hover:underline">Tout voir</Link>}
+              </div>
+              {n === 0 ? <p className="ml-7 text-sm text-muted">{g.vide}</p> : (
+                <ul className="ml-7 mt-2 space-y-1.5">
+                  {g.items.slice(0, 3).map((it, i) => (
+                    <li key={i}>
+                      <Link href={it.href} className="lift flex items-baseline gap-2 rounded-lg bg-surface px-3 py-2 text-sm">
+                        <span className="shrink-0 font-semibold">{it.label}</span>
+                        <span className="truncate text-muted">{it.detail}</span>
+                      </Link>
+                    </li>
+                  ))}
+                  {g.items.length > 3 && <li className="text-sm text-muted">et {g.items.length - 3} de plus</li>}
+                </ul>
+              )}
+            </section>
+          );
+        })}
       </Card>
 
       <Card>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">Prochains rendez-vous</h2>
-          <Link href="/agenda" className="text-sm hover:underline">Agenda</Link>
+          <h2 className="font-semibold">Prochaines interventions</h2>
+          <Link href="/tournee" className="text-sm text-brand hover:underline">Tournée</Link>
         </div>
         {upcoming.length === 0 ? (
-          <p className="text-sm text-muted">Aucun rendez-vous à venir. <Link href="/agenda/nouveau" className="text-ink underline">En créer un</Link></p>
+          <p className="text-sm text-muted">Aucune intervention à venir. <Link href="/planifier" className="text-brand underline">En planifier une</Link></p>
         ) : (
           <ul className="space-y-2">
             {upcoming.map((a) => (
               <li key={a.id}>
-                <Link href={`/agenda/${a.id}`} className="lift flex items-center gap-3 border border-transparent bg-surface p-3">
+                <Link href={`/agenda/${a.id}`} className="lift flex items-center gap-3 rounded-lg border border-transparent bg-surface p-3">
                   <span className="w-16 shrink-0 text-xs text-muted first-letter:uppercase">{dayLabel(a.day)}<span className="block text-sm font-bold text-ink">{a.start_time}</span></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{a.customer_name ?? "Sans client"}</span>

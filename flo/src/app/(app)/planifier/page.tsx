@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarPlus, Home, MapPin, TriangleAlert } from "lucide-react";
+import { CalendarPlus, FileText, Home, MapPin, TriangleAlert } from "lucide-react";
 import Card from "@/components/Card";
 import { Field, Select, primaryBtn, secondaryBtn } from "@/components/ui";
 import { classer, type Arret } from "@/lib/affectation";
@@ -13,7 +13,7 @@ import type { AgendaRow } from "../agenda/types";
 
 export const metadata = { title: "Planifier — Homeco Maintenance" };
 
-type SP = { client?: string; equipement?: string; demande?: string; adresse?: string; duree?: string; du?: string };
+type SP = { client?: string; equipement?: string; demande?: string; devis?: string; adresse?: string; duree?: string; du?: string };
 const DUREES = [30, 45, 60, 90, 120, 180, 240].map((m): [string, string] => [String(m), m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ""}`]);
 const hm = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -38,11 +38,13 @@ export default async function Planifier({ searchParams }: { searchParams: Promis
   const client = sp.client && isUuid(sp.client) ? sp.client : "";
   const equipement = sp.equipement && isUuid(sp.equipement) ? sp.equipement : "";
   const demande = sp.demande && isUuid(sp.demande) ? sp.demande : "";
-  const [{ customers }, { data: c }, { data: e }, { data: o }] = await Promise.all([
+  const devis = sp.devis && isUuid(sp.devis) ? sp.devis : "";
+  const [{ customers }, { data: c }, { data: e }, { data: o }, { data: q }] = await Promise.all([
     formOptions(sb),
     client ? sb.from("customers").select("first_name, last_name, address").eq("id", client).maybeSingle() : Promise.resolve({ data: null }),
     equipement ? sb.from("equipments").select("name, site").eq("id", equipement).maybeSingle() : Promise.resolve({ data: null }),
     sb.from("organizations").select("address").eq("id", org.id).single(),
+    devis ? sb.from("quotes").select("number, title").eq("id", devis).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const adresse = (sp.adresse ?? "").trim().slice(0, 300) || e?.site || c?.address || "";
   const duree = DUREES.some(([v]) => v === sp.duree) ? Number(sp.duree) : 60;
@@ -53,12 +55,15 @@ export default async function Planifier({ searchParams }: { searchParams: Promis
     const chantier = await geocode(adresse);
     if (!chantier) resultat = <Alerte>Adresse introuvable : précisez-la (numéro, rue, code postal, ville).</Alerte>;
     else {
-      const [{ data: slots, error }, team, { data: homes }, { data: rdv }] = await Promise.all([
+      const [{ data: slots, error }, team, { data: homes }, { data: rdv }, { data: regles }] = await Promise.all([
         sb.rpc("free_slots", { p_from: du, p_days: 7, p_minutes: duree }),
         getTeam(sb),
         sb.from("staff_homes").select("user_id, address"), // visibles : les siens, ou tous pour le propriétaire et les administrateurs
         sb.rpc("agenda", { p_from: du, p_to: addDays(du, 6) }),
+        sb.from("availability_rules").select("user_id"),
       ]);
+      // Seuls ceux qui ont des horaires d'intervention comptent (le bureau, sans horaires, n'est pas un technicien).
+      const techs = team.filter((m) => (regles ?? []).some((r) => r.user_id === m.user_id));
       const jour = ((rdv ?? []) as AgendaRow[]).filter((a) => a.status !== "cancelled");
       // Lieu d'un rendez-vous : le site de l'équipement s'il y en a un, sinon l'adresse du client.
       const { data: sites } = await sb.from("appointments").select("id, equipment:equipments(site)").in("id", jour.map((a) => a.id)).not("equipment_id", "is", null);
@@ -76,8 +81,8 @@ export default async function Planifier({ searchParams }: { searchParams: Promis
       const list = classer(((slots ?? []) as { user_id: string; slot_day: string; slot_time: string }[]).map((s) => ({ user_id: s.user_id, day: s.slot_day, time: s.slot_time })),
         chantier, duree, arrets, domiciles);
       const nom = new Map(team.map((m) => [m.user_id, m.name]));
-      const sansDomicile = (session.role === "owner" || session.role === "admin") ? team.filter((m) => !homeOf.has(m.user_id)).map((m) => m.name) : [];
-      const sansHoraires = team.filter((m) => !(slots ?? []).some((s: { user_id: string }) => s.user_id === m.user_id)).map((m) => m.name);
+      const sansDomicile = (session.role === "owner" || session.role === "admin") ? techs.filter((m) => !homeOf.has(m.user_id)).map((m) => m.name) : [];
+      const sansHoraires = techs.filter((m) => !(slots ?? []).some((s: { user_id: string }) => s.user_id === m.user_id)).map((m) => m.name);
       resultat = (
         <>
           {error && <Alerte>Calcul impossible pour l’instant (migration 0023 appliquée ?).</Alerte>}
@@ -85,7 +90,7 @@ export default async function Planifier({ searchParams }: { searchParams: Promis
           {sansHoraires.length > 0 && <p className="text-sm text-muted">Aucun créneau libre du {fmt(du, { day: "numeric", month: "long" })} au {fmt(addDays(du, 6), { day: "numeric", month: "long" })} pour : {sansHoraires.join(", ")} (horaires, absences ou planning plein).</p>}
           {list.length === 0 && !error && <Card><p className="text-center text-muted">Aucun créneau ne convient sur ces 7 jours. Essayez une autre semaine ou une durée plus courte.</p></Card>}
           {list.map((p, i) => {
-            const params = new URLSearchParams({ client, staff: p.user_id, date: p.day, time: p.time, duration: String(duree), ...(equipement && { equipement }), ...(demande && { demande }) });
+            const params = new URLSearchParams({ client, staff: p.user_id, date: p.day, time: p.time, duration: String(duree), ...(equipement && { equipement }), ...(demande && { demande }), ...(devis && { devis }) });
             return (
               <Card key={`${p.user_id}${p.day}${p.time}`} className={`flex flex-wrap items-center gap-4 ${i === 0 ? "border-brand/50 ring-1 ring-brand/30" : ""}`}>
                 <div className="min-w-0 flex-1 space-y-1">
@@ -115,9 +120,11 @@ export default async function Planifier({ searchParams }: { searchParams: Promis
         <h1 className="text-2xl font-bold">Planifier une intervention</h1>
         <p className="text-sm text-muted">Homeco propose le technicien pour qui l’intervention s’intègre le mieux : un créneau libre dans ses horaires, le temps d’arriver depuis son rendez-vous précédent (ou son domicile) et d’aller au suivant, et le moins de détour.</p>
         {e && <p className="flex items-center gap-2 bg-brand/10 px-4 py-2 text-sm text-brand"><MapPin size={16} aria-hidden />Équipement : <strong>{e.name}</strong></p>}
+        {q && <p className="flex items-center gap-2 bg-brand/10 px-4 py-2 text-sm text-brand"><FileText size={16} aria-hidden />Devis signé n° {q.number} : <strong>{q.title}</strong></p>}
         <form className="grid gap-4 sm:grid-cols-2">
           {equipement && <input type="hidden" name="equipement" value={equipement} />}
           {demande && <input type="hidden" name="demande" value={demande} />}
+          {devis && <input type="hidden" name="devis" value={devis} />}
           <Select label="Client" name="client" required defaultValue={client} options={[["", "Choisir…"], ...customers]} />
           <Field label="Adresse de l’intervention" name="adresse" defaultValue={adresse} maxLength={300} placeholder="Laisser vide : adresse du site ou du client" />
           <Select label="Durée de l’intervention" name="duree" defaultValue={String(duree)} options={DUREES} />

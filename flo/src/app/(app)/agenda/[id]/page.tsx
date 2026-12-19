@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, FileSignature, MapPin, MessageCircle, Phone, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Check, FileSignature, MapPin, MessageCircle, Phone, Receipt, RotateCcw, X } from "lucide-react";
 import Card from "@/components/Card";
 import SignaturePad from "@/components/SignaturePad";
 import { quand } from "@/components/Document";
@@ -40,8 +40,11 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
     sb.from("interventions").select("signer_name, signed_at").eq("appointment_id", id).maybeSingle(),
     getSession(),
   ]);
-  const { data: lien } = await sb.from("appointments").select("equipment:equipments(id, name, interval_months)").eq("id", id).maybeSingle();
+  const { data: lien } = await sb.from("appointments").select("equipment:equipments(id, name, interval_months), quote:quotes(id, number, title)").eq("id", id).maybeSingle();
   const eq = (lien?.equipment ?? null) as unknown as { id: string; name: string; interval_months: number | null } | null;
+  const devis = (lien?.quote ?? null) as unknown as { id: string; number: number; title: string } | null;
+  const { data: facture } = devis ? await sb.from("invoices").select("id, number").eq("quote_id", devis.id).maybeSingle() : { data: null };
+  const fait = !!bon || Date.parse(`${a.day}T${a.end_time}`) < Date.now(); // heure locale approximée : seulement pour proposer la facture
   // Client ou prestation archivés depuis : on les garde dans les listes pour ce rendez-vous.
   if (a.customer_id && !opts.customers.some(([v]) => v === a.customer_id)) opts.customers.push([a.customer_id, `${a.customer_name} (archivé)`]);
   if (a.service_id && !opts.services.some(([v]) => v === a.service_id)) opts.services.push([a.service_id, `${a.service_name} (archivée)`]);
@@ -115,6 +118,18 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
               <button className={primaryBtn}>Enregistrer le bon signé</button>
             </form>
           )}
+        </Card>
+      )}
+
+      {devis && a.status !== "cancelled" && (
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold"><Receipt size={18} aria-hidden /> Devis et facture</h2>
+            <Link href={`/devis/${devis.id}`} className="text-sm text-brand hover:underline">Devis signé n° {devis.number} : {devis.title}</Link>
+          </div>
+          {facture ? <Link href={`/factures/${facture.id}`} className={secondaryBtn}>Voir la facture n° {facture.number}</Link>
+            : fait ? <Link href={`/devis/${devis.id}?travaux=${a.day}#facture`} className={primaryBtn}>Créer la facture</Link>
+            : <p className="text-sm text-muted">La facture se crée une fois l’intervention faite.</p>}
         </Card>
       )}
 
