@@ -99,6 +99,10 @@ La session du visiteur est marquée « visite » : la base refuse alors tout ajo
 
 shortcut: un visiteur très technique peut encore changer le mot de passe du compte de démo par l'API d'authentification de Supabase (hors de la base). Si `/demo` affiche « La démo n'est pas disponible », remettre le mot de passe dans Supabase > Authentication > Users.
 
+## Rappel automatique visible par le bureau (migration 0027)
+
+Coller `supabase/migrations/0027_rappels_visibles.sql` (puis le test `supabase/tests/rappels_visibles.sql`). Les pages « À relancer » et « Entretiens » indiquent alors, pour chaque échéance, « Rappel automatique envoyé au client le… », ou « Aucun rappel automatique : ni portable ni e-mail ». Sans la migration, la mention ne s'affiche pas.
+
 ## Pannes visibles (aucune migration)
 
 - Une lecture de la base qui échoue affiche « Impossible de charger cette page » (`src/app/error.tsx`) au lieu d'une liste vide. Conséquence : une migration oubliée se voit tout de suite, sur la page concernée.

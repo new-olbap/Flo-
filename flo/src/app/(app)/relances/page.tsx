@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarPlus, Check, CheckCheck } from "lucide-react";
+import { ArrowRight, CalendarPlus, Check, CheckCheck, Send } from "lucide-react";
 import Card from "@/components/Card";
 import Contacter from "@/components/Contacter";
 import { Notice, secondaryBtn } from "@/components/ui";
@@ -25,6 +25,7 @@ export default async function Relances({ searchParams }: { searchParams: Promise
           {r.voir && <Link href={r.voir[0]} className="text-sm text-brand hover:underline">{r.voir[1]}</Link>}
         </p>
         <p className="text-sm text-muted">{r.why}</p>
+        {r.auto && <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Send size={14} aria-hidden />{r.auto}</p>}
         {r.suivi && (
           <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-brand">
             <CheckCheck size={16} aria-hidden /> Relancé {r.suivi.n > 1 ? `${r.suivi.n} fois, la dernière` : ""} le {quand(r.suivi.at, org.timezone)} par {r.suivi.by}

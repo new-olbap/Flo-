@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { publicUrl } from "@/lib/booking";
 import { addDays, fmt, todayIn } from "@/lib/dates";
 import { euros, totaux, type Ligne } from "@/lib/devis";
+import { smsNumber } from "@/lib/notify";
 import { getTeam } from "@/lib/team";
 
 // Tout ce que le bureau doit relancer, calculé à chaque visite. Une relance notée (« Relancé ») sort la ligne
@@ -13,7 +14,7 @@ export type Contact = { id: string; first_name: string | null; last_name: string
 export type Suivi = { n: number; at: string; by: string };
 export type Row = {
   kind: Kind; ref: string; c: Contact; why: string; text: string;
-  plan?: string; voir?: [string, string]; about?: string | null; suivi?: Suivi; enPause?: boolean;
+  plan?: string; voir?: [string, string]; about?: string | null; suivi?: Suivi; enPause?: boolean; auto?: string | null;
 };
 export type Section = { kind: Kind; title: string; empty: string; subject: string; rows: Row[] };
 
@@ -27,6 +28,17 @@ export function suivre(rows: Row[], faits: Fait[], noms: Map<string, string>, no
     const suivi = { n: f.length, at: f[0].done_at, by: (f[0].done_by && noms.get(f[0].done_by)) || "l’équipe" };
     return { ...r, suivi, enPause: now - Date.parse(f[0].done_at) < PAUSE * 86_400_000 };
   });
+}
+
+// Ce que le client a déjà reçu tout seul pour cette échéance (cron/rappels), pour que le bureau ne le relance pas à l'aveugle.
+// Une échéance notée sans portable ni e-mail utilisable n'a rien envoyé : le dire aussi.
+export const rappelAuto = (sentAt: string | undefined, c: Pick<Contact, "phone" | "email"> | null) =>
+  !sentAt ? null : smsNumber(c?.phone) || c?.email ? `Rappel automatique envoyé au client le ${fmt(sentAt.slice(0, 10), { day: "numeric", month: "long" })}`
+    : "Aucun rappel automatique : ni portable ni e-mail";
+// Rappels automatiques déjà notés pour l'échéance en cours de chaque équipement (migration 0027 ; avant elle, aucun n'est lisible).
+export async function rappelsAuto(sb: SupabaseClient, eqs: { id: string; next_due_on: string | null }[]) {
+  const { data } = eqs.length ? await sb.from("equipment_notices").select("equipment_id, due_on, sent_at").in("equipment_id", eqs.map((e) => e.id)) : { data: [] };
+  return new Map((data ?? []).filter((n) => eqs.some((e) => e.id === n.equipment_id && e.next_due_on === n.due_on)).map((n) => [n.equipment_id as string, n.sent_at as string]));
 }
 
 export const nomClient = (c: Contact) => [c.first_name, c.last_name].filter(Boolean).join(" ");
@@ -104,11 +116,12 @@ export async function relances(sb: SupabaseClient, org: { name: string; slug: st
     ? await sb.from("appointments").select("equipment_id").in("equipment_id", eqs.map((e) => e.id)).neq("status", "cancelled").gte("starts_at", new Date().toISOString())
     : { data: [] };
   const dejaPrevu = new Set((prevus ?? []).map((p) => p.equipment_id));
+  const autos = await rappelsAuto(sb, eqs);
   const entretiens: Row[] = eqs.filter((e) => !dejaPrevu.has(e.id)).map((e) => ({
     kind: "equipment", ref: e.id, c: e.customer!, voir: [`/entretiens/${e.id}`, "Équipement"],
     plan: `/planifier?${new URLSearchParams({ client: e.customer!.id, equipement: e.id })}`,
     why: `${e.name}${e.last_service_on ? ` · dernier entretien le ${longDate(e.last_service_on)}` : ""} · ${e.next_due_on < today ? "échéance dépassée depuis le" : "échéance le"} ${longDate(e.next_due_on)}`,
-    text: texteEntretien(e.customer!, e.name, e.next_due_on, url, org.name),
+    text: texteEntretien(e.customer!, e.name, e.next_due_on, url, org.name), auto: rappelAuto(autos.get(e.id), e.customer),
   }));
 
   // 4. Prospects sans aucun rendez-vous depuis plus de PAUSE jours
