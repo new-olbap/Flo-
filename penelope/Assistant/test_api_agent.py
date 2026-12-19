@@ -68,3 +68,21 @@ with patch.object(extrabat,'call',side_effect=fake):
   'adresses':[{'description':'3 rue Haute','codePostal':'37000','ville':'Tours','typeId':5}],'telephones':[{'number':'0612345678','typeId':5,'ordre':1}]})
  assert 'mme Éva Petit' in recap and '06 12 34 56 78' in recap
 print('OK agent API : recherche, fiche client, devis calculé, confirmation unique, erreurs rendues au modèle')
+
+# Mode démo de bout en bout : homonymes, devis visible ensuite, doublon refusé, texte « démo ».
+import extrabat_demo
+with patch.object(extrabat,'call',extrabat_demo.call),patch.object(extrabat,'DEMO',True):
+ api_agent.catalog['at']=-1e9
+ assert [c['prenom'] for c in api_agent.chercher_client({'terme':'vidal'})]==['Louis','Jeanne']
+ assert [a['code'] for a in api_agent.chercher_article({'terme':'ballon'})]==['BAL150','BAL200']
+ request,recap=api_agent.creer_devis({'client_id':101,'titre':'Ballon 200 L','lignes':[{'article_id':2,'quantite':1},{'article_id':7,'quantite':2}]})
+ assert 'Total : 563.00 € HT · 56.30 € TVA · 619.30 € TTC' in recap
+ assert '2 × MO Main-d’œuvre (heure) · 52.00 € HT · TVA 10 % · 104.00 € HT' in recap
+ api_agent.pending['t']=(1e18,'creer_devis',{},request,recap)
+ out,done=api_agent.confirm('t')
+ assert out['text'].startswith('Fait en démo, rien envoyé à Extrabat · id 503 · code D-0503') and done
+ assert api_agent.devis_client({'client_id':101})[0]['statut']=='Brouillon'
+ request,_=api_agent.creer_client({'civilite':'Mme','nom':'Martin','prenom':'Alice','adresse':'8 rue des Tilleuls','code_postal':'37000','ville':'Tours','statut':'Client','origine':'Téléphone'})
+ api_agent.pending['u']=(1e18,'creer_client',{},request,'')
+ assert 'Doublon refusé' in api_agent.confirm('u')[0]['text']
+print('OK mode démo')

@@ -44,6 +44,16 @@ Le mode --test évite la restauration de la clé au démarrage. Il ne désactive
 
 Pour retirer l’accès : `Assistant\extrabat.py --oublier`.
 
+## Mode démo de l’agent (sans accès Extrabat)
+
+Faux Extrabat en mémoire, au format de la vraie API : quatre clients fictifs (dont deux Vidal), huit articles de chauffagiste et deux devis. Rien n’est envoyé à Extrabat, les créations disparaissent à l’arrêt.
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 Assistant\agent.py --demo-api
+~~~
+
+Connecte DeepSeek, OpenAI ou Gemini dans Paramètres, puis essaie par exemple « Fais un devis pour Vidal avec un ballon et deux heures de main-d’œuvre ». Pénélope doit demander quel Vidal et quel ballon, puis afficher le récapitulatif avec le bouton « Confirmer (démo, rien envoyé) ».
+
 ## Vérifications
 
 ~~~powershell

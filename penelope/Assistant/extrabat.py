@@ -7,6 +7,7 @@ HOST='api.extrabat.com'
 TARGET='HomecoChauffage/Penelope/Extrabat/v1'
 class Error(Exception):pass
 creds=None
+DEMO=False
 
 def headers(user_key,client_secret):
  # Doc Extrabat : X-EXTRABAT-SECURITY = sha256(User API Key + client_secret)

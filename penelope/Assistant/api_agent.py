@@ -6,6 +6,7 @@ import cloud,extrabat
 
 def norm(t):return ''.join(c for c in unicodedata.normalize('NFD',str(t or '').casefold()) if not unicodedata.combining(c)).strip()
 def money(x):return Decimal(str(x or '0').replace(',','.')).quantize(Decimal('.01'),ROUND_HALF_UP)
+def plain(d):return format(d.normalize(),'f')  # 10 et non 1E+1
 def require(test,reason):
  if not test:raise extrabat.Error(reason)
 
@@ -83,7 +84,7 @@ def creer_devis(a):
    'poids':float(Decimal(str(art.get('poids') or 0))),'numeroSousCommande':0,'datePrevisionnelleSousCommande':None,'canceled':'0','quantiteEnfant':0,
    'floatting':'','typeCommission':0,'pourcentageCommission':0,'userCommission':0,'prixAchat':0,'quantiteConditionnement':1,'transformeEn':0,
    'piece':None,'tauxRemise':0})
-  recap.append(f"{qty.normalize()} × {art.get('code')} {art.get('libelle')} · {pu} € HT · TVA {rate.normalize()} % · {lht} € HT")
+  recap.append(f"{plain(qty)} × {art.get('code')} {art.get('libelle')} · {pu} € HT · TVA {plain(rate)} % · {lht} € HT")
  place=(client.get('adresses') or [{}])[0]
  where=' '.join(str(place.get(k) or '') for k in ('description','codePostal','ville')).strip()
  shop=extrabat.call('GET','/v3/profile')['user']['defaultShopId']
@@ -158,4 +159,5 @@ def confirm(token):
  try:result=extrabat.call(*request)
  except extrabat.Error as e:return {'text':str(e)+' Vérifiez dans Extrabat avant de recommencer.'},None
  ref=' · '.join(f'{k} {result[k]}' for k in ('id','code') if isinstance(result,dict) and result.get(k))
- return {'text':'Fait dans Extrabat'+(' · '+ref if ref else '')+'\n'+recap+'\n\nOuvrez-le dans Extrabat pour vérifier.','done':True},(name,args)
+ where='Fait en démo, rien envoyé à Extrabat' if extrabat.DEMO else 'Fait dans Extrabat'
+ return {'text':where+(' · '+ref if ref else '')+'\n'+recap+('' if extrabat.DEMO else '\n\nOuvrez-le dans Extrabat pour vérifier.'),'done':True},(name,args)

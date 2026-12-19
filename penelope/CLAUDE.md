@@ -27,6 +27,8 @@ Routes branchées d’après la doc Extrabat API 5.0.1 : GET /v2/clients?q=, GET
 
 À confirmer au premier essai, sur un client test créé pour l’occasion : type 1 = devis, code vide = numérotation Extrabat, statut du devis créé (brouillon attendu), champs de ligne envoyés par défaut. Il n’existe pas de bac à sable Extrabat. Les lignes libres hors catalogue ne sont pas gérées : la main-d’œuvre doit exister comme article. Le compte Pénélope a tous les droits dans Extrabat, à réduire avant la mise en service.
 
+Mode démo : agent.py --demo-api branche extrabat_demo.py, un faux Extrabat en mémoire au format de l’API, pour régler le comportement de l’agent sans accès réel.
+
 Test : python -X utf8 Assistant\test_api_agent.py
 
 ## Version 9

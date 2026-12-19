@@ -230,7 +230,7 @@ class Handler(BaseHTTPRequestHandler):
     elif self.path=='/csv':result=reply(import_sav.report(raw.decode('utf8')))
     elif self.path=='/state':
      result=cloud.state()
-     if raw and 'provider' in json.loads(raw):result=dict(cloud.settings(),geminiAvailable=True,edgeReuse=True,edgeProfile=True,dedicatedProfile=local_profile_enabled and pilot.dedicated_profile() is not None,clientLookup=True,clientPicker=True,prepareLookup=True,apiAgent=bool(extrabat.creds))
+     if raw and 'provider' in json.loads(raw):result=dict(cloud.settings(),geminiAvailable=True,edgeReuse=True,edgeProfile=True,dedicatedProfile=local_profile_enabled and pilot.dedicated_profile() is not None,clientLookup=True,clientPicker=True,prepareLookup=True,apiAgent=bool(extrabat.creds),apiDemo=extrabat.DEMO)
     elif self.path=='/pilot':
      x=json.loads(raw)
      selected=exchange.selected if exchange.enabled else None
@@ -290,9 +290,13 @@ if __name__=='__main__':
    server.server_close()
   sys.exit(0)
  driver.warmup()
+ if '--demo-api' in sys.argv:
+  import extrabat_demo
+  extrabat_demo.enable()
+  print('Mode démo : faux Extrabat en mémoire, rien n’est envoyé à Extrabat.')
  if '--test' not in sys.argv:
   cloud.restore()
-  extrabat.restore()
+  if not extrabat.DEMO:extrabat.restore()
   from window import launch
   if '--no-window' not in sys.argv:launch('http://'+host)
  server.serve_forever()

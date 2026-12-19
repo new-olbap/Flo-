@@ -445,7 +445,7 @@ function render(){
  if(r.quote||r.pick||r.choices||r.target)displayQuote(answer,r)
  if(r.savSites&&!r.saved)showSav(answer,r)
  if(r.confirm&&!r.saved){
- const b=document.createElement('button');b.className='go';b.textContent='Confirmer dans Extrabat'
+ const b=document.createElement('button');b.className='go';b.textContent=apiDemo?'Confirmer (démo, rien envoyé)':'Confirmer dans Extrabat'
  b.onclick=()=>run('confirm',{token:r.confirm},r.id)
  answer.append('\n\n',b)
  }
@@ -1067,7 +1067,7 @@ async function run(path,data,source){
  }
 }
 document.querySelector('form').onsubmit=e=>{e.preventDefault();if(attached&&!$('go').disabled)return run('attachment',attached);if(q.value.trim()&&!$('go').disabled)run('ask',{q:q.value.trim(),remote:!!selectedProvider,provider:selectedProvider,history:(load(active)?.turns||[]).filter(t=>t.question&&t.text).slice(-6).map(t=>[t.question,t.text])})}
-let apiAgent=false;const viaApi=()=>apiAgent&&!!selectedProvider
+let apiAgent=false,apiDemo=false;const viaApi=()=>apiAgent&&!!selectedProvider
 let selectedProvider='',geminiAvailable=false,edgeReuse=false,hasVault=false,keySaved=false
 $('provider').onchange=()=>{
  $('secret').value=''
@@ -1082,7 +1082,7 @@ async function config(path,key){
  $('feedback').textContent='Vérification…'
  try{
  const r=await (await fetch('/'+path,{method:'POST',headers:{'X-Local':'1'},body:JSON.stringify({key,provider:$('provider').value,remember})})).json()
- if(path==='state'){apiAgent=!!r.apiAgent;lookupReady=!!r.clientLookup;canPick=!!r.clientPicker;autoEdge=!!r.prepareLookup;geminiAvailable=!!r.geminiAvailable;edgeReuse=!!r.edgeReuse;$('edgeUpdate').hidden=!!r.edgeProfile
+ if(path==='state'){apiAgent=!!r.apiAgent;apiDemo=!!r.apiDemo;lookupReady=!!r.clientLookup;canPick=!!r.clientPicker;autoEdge=!!r.prepareLookup;geminiAvailable=!!r.geminiAvailable;edgeReuse=!!r.edgeReuse;$('edgeUpdate').hidden=!!r.edgeProfile
  if(r.edgeProfile){
   $('edgePrefs').hidden=false
   const saved=r.dedicatedProfile&&!localStorage.getItem('penelope.edge.optout')?'Pénélope – Agent IA Homeco':localStorage.getItem('penelope.edge.name')
