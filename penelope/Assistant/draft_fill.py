@@ -45,8 +45,8 @@ def reserve(key,dbfile):
   db.execute('create table if not exists attempts (id text primary key, at integer, status text)')
   db.execute('begin immediate')
   last=db.execute('select at,status from attempts where id=?',(key,)).fetchone()
-  # Réussie : 24 h avant de refaire le même devis. Échouée : rien n'a été validé, nouvel essai possible après 10 minutes.
-  require(not last or time.time()-last[0]>(86400 if last[1]=='relu' else 600),'Ce devis a déjà été tenté. Vérifie la fiche dans Extrabat avant toute nouvelle saisie.')
+  # Rien n'est jamais validé par Pénélope et chaque saisie exige un clic : on évite seulement le double-clic et la répétition immédiate.
+  require(not last or time.time()-last[0]>600,'Ce devis vient d’être tenté il y a moins de 10 minutes. Vérifie le brouillon dans Edge, puis réessaie plus tard.')
   db.execute('insert or replace into attempts values(?,?,?)',(key,int(time.time()),'à vérifier'))
 
 def inspect_rows(page):
