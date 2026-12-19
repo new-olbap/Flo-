@@ -43,7 +43,9 @@ export async function saveAppointment(prev: SaveState, fd: FormData): Promise<Sa
   });
   if (e || !data) return fail(ERRORS[e?.code ?? ""] ?? "Enregistrement impossible, veuillez réessayer.");
   const equipment = str(fd, "equipment"), demande = str(fd, "demande");
-  if (!id && isUuid(equipment)) await sb.from("appointments").update({ equipment_id: equipment }).eq("id", data);
+  const devis = str(fd, "devis");
+  if (!id && (isUuid(equipment) || isUuid(devis)))
+    await sb.from("appointments").update({ ...(isUuid(equipment) && { equipment_id: equipment }), ...(isUuid(devis) && { quote_id: devis }) }).eq("id", data);
   if (!id && isUuid(demande)) await sb.from("requests").update({ appointment_id: data, status: "accepted" }).eq("id", demande).eq("status", "new");
   go(`/agenda?vue=jour&date=${v.date}`, "info", id ? "Rendez-vous modifié." : "Rendez-vous enregistré.");
 }

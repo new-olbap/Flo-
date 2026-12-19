@@ -9,7 +9,7 @@ import PrintButton from "@/components/PrintButton";
 import SignaturePad from "@/components/SignaturePad";
 import { Field, Notice, Select, primaryBtn, secondaryBtn } from "@/components/ui";
 import { publicUrl } from "@/lib/booking";
-import { todayIn } from "@/lib/dates";
+import { isIsoDate, todayIn } from "@/lib/dates";
 import { ETAT_DEVIS, texteDevis, type Devis } from "@/lib/devis";
 import { isUuid } from "@/lib/form";
 import { whatsappLink } from "@/lib/notify";
@@ -34,18 +34,20 @@ function SendButton({ id, canal, children }: { id: string; canal: "email" | "sms
   );
 }
 
-export default async function DevisDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erreur?: string; info?: string }> }) {
+export default async function DevisDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erreur?: string; info?: string; travaux?: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const sp = await searchParams;
   const session = (await getSession())!;
   const tz = session.organization!.timezone;
   const sb = await createClient();
-  const [{ data }, { data: org }, { data: facture }] = await Promise.all([
+  const [{ data }, { data: org }, { data: facture }, { data: rdvs }] = await Promise.all([
     sb.from("quotes").select("*, customers(first_name, last_name, address, phone, email)").eq("id", id).maybeSingle(),
     sb.from("organizations").select("*").eq("id", session.organization!.id).single(), // « * » : marche avant comme après la migration 0021
     sb.from("invoices").select("id, number").eq("quote_id", id).maybeSingle(), // null avant la migration 0021
+    sb.from("appointments").select("id, starts_at, status").eq("quote_id", id).neq("status", "cancelled").order("starts_at"), // migration 0024
   ]);
+  const interventions = rdvs ?? [];
   if (!data || !org) notFound();
   const d = data as Devis & { client_token?: string; sent_at?: string | null; customers: Client | null };
   const c = d.customers;
@@ -71,11 +73,16 @@ export default async function DevisDetail({ params, searchParams }: { params: Pr
           {!d.signature && d.status !== "accepted" && <StatusButton id={d.id} status="accepted" label="Accepté (sans signature)" />}
           {!d.signature && d.status !== "refused" && <StatusButton id={d.id} status="refused" label="Refusé" />}
           {!d.signature && d.status !== "pending" && <StatusButton id={d.id} status="pending" label="Remettre en attente" />}
-          {d.status === "accepted" && (
-            <Link href={`/agenda/nouveau?client=${d.customer_id}&notes=${encodeURIComponent(`Devis n° ${d.number} : ${d.title}`)}`} className={`${primaryBtn} flex items-center gap-2`}>
-              <CalendarPlus size={18} aria-hidden /> Planifier les travaux
+          {d.status === "accepted" && !facture && (
+            <Link href={`/planifier?client=${d.customer_id}&devis=${d.id}`} className={`${interventions.length ? secondaryBtn : primaryBtn} flex items-center gap-2`}>
+              <CalendarPlus size={18} aria-hidden /> {interventions.length ? "Planifier un autre passage" : "Planifier l’intervention"}
             </Link>
           )}
+          {interventions.map((a) => (
+            <Link key={a.id} href={`/agenda/${a.id}`} className="w-full text-sm font-medium text-brand hover:underline">
+              Intervention {Date.parse(a.starts_at) < Date.now() ? "faite" : "prévue"} le {quand(a.starts_at, tz)}
+            </Link>
+          ))}
         </Card>
 
         {d.status === "pending" && lien && (
@@ -93,13 +100,13 @@ export default async function DevisDetail({ params, searchParams }: { params: Pr
 
         {d.status === "accepted" && (
           <Card className="space-y-3">
-            <h2 className="flex items-center gap-2 font-semibold"><Receipt size={18} aria-hidden /> Facture</h2>
+            <h2 id="facture" className="scroll-mt-24 flex items-center gap-2 font-semibold"><Receipt size={18} aria-hidden /> Facture</h2>
             {facture ? (
               <Link href={`/factures/${facture.id}`} className={secondaryBtn}>Voir la facture n° {facture.number}</Link>
             ) : (
               <form action={createInvoice} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <input type="hidden" name="id" value={d.id} />
-                <Field label="Date des travaux" name="service_date" type="date" required defaultValue={todayIn(tz)} />
+                <Field label="Date des travaux" name="service_date" type="date" required defaultValue={isIsoDate(sp.travaux) ? sp.travaux : todayIn(tz)} />
                 <Select label="Paiement" name="delai" defaultValue="0" options={[["0", "À réception"], ["15", "Sous 15 jours"], ["30", "Sous 30 jours"], ["45", "Sous 45 jours"]]} />
                 <button className={primaryBtn}>Créer la facture</button>
               </form>

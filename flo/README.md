@@ -202,3 +202,12 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - **Planifier** : propose le technicien dont la journée accueille le mieux l’intervention (créneau libre, trajet depuis le rendez-vous précédent ou le domicile, détour, temps pour rejoindre le suivant). Le bureau choisit ; rien n’est réservé automatiquement. Renseigner l’adresse de départ de chaque technicien dans **Équipe**. Les trajets sont estimés à vol d’oiseau (×1,3, 45 km/h).
 - **Catalogue** : importer un fichier Excel `.xlsx` ou CSV (référence, désignation, marque, prix d’achat, prix de vente ; 4 Mo max). L’import remplace tout le catalogue. Dans un devis, taper un mot propose les articles ; le prix n’est repris que s’il existe dans le fichier, rien n’est inventé.
 - Vérifications locales : `npx -y tsx src/lib/catalogue.check.mjs` et `npx -y tsx src/lib/affectation.check.mjs`.
+
+## Le bureau : « À faire », relances notées, devis → intervention → facture (migration 0024)
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0024_bureau.sql`, puis le test `supabase/tests/bureau.sql` : doit afficher `OK : bureau vérifié`.
+
+- **Tableau de bord « À faire »** : demandes à traiter, relances à faire, devis signés à planifier, interventions à facturer, rendez-vous à confirmer, chacun avec un lien direct.
+- **À relancer** : factures échues non payées, devis sans réponse depuis 7 jours (Homeco et ceux retrouvés dans la boîte mail), échéances d’entretien, prospects. Le message est rédigé ; « Marquer comme relancé » note qui et quand, la ligne sort 7 jours puis revient sans réponse, avec l’historique.
+- **Devis signé** : « Planifier l’intervention » ouvre Planifier ; le rendez-vous garde le devis. Une fois l’intervention passée, « Créer la facture » apparaît sur le rendez-vous et dans « À faire ».
+- Vérifications locales : `npx -y tsx src/lib/relances.check.mjs` et `npx -y tsx src/lib/bureau.check.mjs`.

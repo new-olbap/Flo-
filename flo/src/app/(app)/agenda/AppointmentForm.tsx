@@ -11,9 +11,9 @@ type Option = [string, string];
 const DUREES: Option[] = [["", "Selon la prestation"], ...[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m): Option =>
   [String(m), m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ""}`])];
 
-export default function AppointmentForm({ id, values: initial, customers, services, team, cancelHref, equipment, demande }: {
+export default function AppointmentForm({ id, values: initial, customers, services, team, cancelHref, equipment, devis, demande }: {
   id?: string; values: FormValues; customers: Option[]; services: Option[]; team: Member[]; cancelHref?: string;
-  equipment?: Option; demande?: string; // création depuis un équipement ou une demande : liés au rendez-vous
+  equipment?: Option; devis?: Option; demande?: string; // création depuis un équipement, un devis signé ou une demande : liés au rendez-vous
 }) {
   const [state, action, pending] = useActionState(saveAppointment, { error: null, values: initial, n: 0 });
   const values = state.values;
@@ -25,6 +25,7 @@ export default function AppointmentForm({ id, values: initial, customers, servic
       <Notice erreur={state.error ?? undefined} />
       {id && <input type="hidden" name="id" value={id} />}
       {equipment && <><input type="hidden" name="equipment" value={equipment[0]} /><p className="bg-brand/10 px-4 py-2 text-sm text-brand">Équipement : <strong>{equipment[1]}</strong></p></>}
+      {devis && <><input type="hidden" name="devis" value={devis[0]} /><p className="bg-brand/10 px-4 py-2 text-sm text-brand">Devis signé <strong>{devis[1]}</strong></p></>}
       {demande && <input type="hidden" name="demande" value={demande} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Select label="Client" name="client" defaultValue={values.client} required options={[["", "Choisir un client…"], ...customers]} />

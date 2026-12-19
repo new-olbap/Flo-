@@ -10,9 +10,9 @@ export default function ReplyButtons({ email, phone, subject, text, verb = "Rép
   const wa = whatsappLink(phone, text);
   return (
     <div className="flex flex-wrap gap-2 text-sm">
-      {email && <a href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`} className={`${primaryBtn} flex items-center gap-2`}><Mail size={16} aria-hidden />{verb} par e-mail</a>}
-      {phone && <a href={`sms:${phone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(text)}`} className={`${secondaryBtn} flex items-center gap-2`}><MessageSquare size={16} aria-hidden />{verb} par SMS</a>}
-      {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} flex items-center gap-2`}><MessageCircle size={16} aria-hidden />{verb} sur WhatsApp</a>}
+      {email && <a href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`} className={`${primaryBtn} flex items-center gap-2`}><Mail size={16} aria-hidden /><span className="sm:hidden">E-mail</span><span className="hidden sm:inline">{verb} par e-mail</span></a>}
+      {phone && <a href={`sms:${phone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(text)}`} className={`${secondaryBtn} flex items-center gap-2`}><MessageSquare size={16} aria-hidden /><span className="sm:hidden">SMS</span><span className="hidden sm:inline">{verb} par SMS</span></a>}
+      {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} flex items-center gap-2`}><MessageCircle size={16} aria-hidden /><span className="sm:hidden">WhatsApp</span><span className="hidden sm:inline">{verb} sur WhatsApp</span></a>}
       <CopyButton text={text} label="Copier le message" />
     </div>
   );
