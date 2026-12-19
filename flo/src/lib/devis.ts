@@ -8,6 +8,9 @@ export type Devis = {
 };
 export const ETAT_DEVIS = { pending: "En attente", accepted: "Accepté", refused: "Refusé" } as const;
 export const NB_LIGNES = 8;
+export const TVA_OPTIONS: [string, string][] = [
+  ["0", "Pas de TVA (micro-entreprise, art. 293 B du CGI)"], ["5.5", "5,5 %"], ["10", "10 % (travaux dans un logement de plus de 2 ans)"], ["20", "20 %"],
+];
 
 export const euros = (c: number) => (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 

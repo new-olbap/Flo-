@@ -34,6 +34,16 @@ export default async function Dashboard() {
     sb.from("invoices").select("quote_id").not("quote_id", "is", null),
     relances(sb, org),
   ]);
+  // SAV sans devis : bon signé ces 90 derniers jours, ni facture ni « pas à facturer » (migration 0025).
+  const [{ data: sav }, { data: savFactures }] = await Promise.all([
+    sb.from("appointments").select("id, starts_at, customer:customers(first_name, last_name), interventions!inner(report)")
+      .is("quote_id", null).eq("no_invoice", false).neq("status", "cancelled").not("customer_id", "is", null)
+      .gte("starts_at", new Date(Date.now() - 90 * 864e5).toISOString()).order("starts_at").limit(100),
+    sb.from("invoices").select("appointment_id").not("appointment_id", "is", null),
+  ]);
+  const facturees = new Set((savFactures ?? []).map((f) => f.appointment_id as string));
+  const savAFacturer = ((sav ?? []) as unknown as { id: string; starts_at: string; customer: Nom; interventions: { report: string }[] | { report: string } }[])
+    .filter((r) => !facturees.has(r.id));
   const all = ((data ?? []) as AgendaRow[]).filter((a) => a.status !== "cancelled");
   const pending = all.filter((a) => a.status === "pending" && a.day >= today);
   const duJour = all.filter((a) => a.day === today);
@@ -54,7 +64,10 @@ export default async function Dashboard() {
     { titre: "Devis signés à planifier", icon: <FileSignature size={18} aria-hidden />, vide: "Tous les devis signés ont une intervention.", tout: "/devis",
       items: aPlanifier.map((q) => ({ href: `/devis/${q.id}`, label: nom(q.customer), detail: `Devis n° ${q.number} · ${q.title} · signé le ${jour(q.signed_at ?? q.created_at)}` })) },
     { titre: "Interventions à facturer", icon: <Receipt size={18} aria-hidden />, vide: "Rien à facturer.", tout: "/factures",
-      items: aFacturer.map(({ devis: q, rdv }) => ({ href: `/agenda/${rdv}`, label: nom(q.customer), detail: `Devis n° ${q.number} · ${q.title}` })) },
+      items: [
+        ...aFacturer.map(({ devis: q, rdv }) => ({ href: `/agenda/${rdv}`, label: nom(q.customer), detail: `Devis n° ${q.number} · ${q.title}` })),
+        ...savAFacturer.map((r) => ({ href: `/agenda/${r.id}/facture`, label: nom(r.customer), detail: `Sans devis · intervention du ${jour(r.starts_at)}` })),
+      ] },
     { titre: "Rendez-vous à confirmer", icon: <CalendarCheck size={18} aria-hidden />, vide: "Aucun rendez-vous en attente.", tout: "/agenda",
       items: pending.map((a) => ({ href: `/agenda/${a.id}`, label: a.customer_name ?? "Sans client", detail: `${fmt(a.day, { weekday: "short", day: "numeric", month: "short" })} à ${a.start_time}` })) },
   ];

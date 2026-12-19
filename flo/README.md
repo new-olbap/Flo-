@@ -219,3 +219,12 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - **Bon d’intervention** : si le rendez-vous ne porte sur aucun équipement, on peut en créer un suivi en signant le bon (échéance calculée depuis la date du passage).
 - **Fiche client** : équipements et historique des interventions (technicien, équipement, compte rendu du bon) en premier ; la modification est repliée.
 - Les échéances « tous les n mois » gardent le jour du passage (`plusMonths`) ; vérification : `npx -y tsx src/lib/dates.check.mjs`.
+
+## Facture d’une intervention sans devis (migration 0025)
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0025_facture_sav.sql`, puis le test `supabase/tests/facture_sav.sql` : doit afficher `OK : facture SAV vérifiée`.
+
+- Sur un rendez-vous passé sans devis : « Créer la facture » ouvre la saisie des lignes (catalogue proposé), avec le compte rendu du bon en rappel. Numéro de facture donné par la base, comme pour les devis.
+- « Pas à facturer » (contrat, garantie) : l’intervention sort de « À faire ». Réversible.
+- « À faire » › Interventions à facturer : les SAV avec bon signé ces 90 derniers jours, sans facture.
+- Les pages légales décrivent maintenant Homeco Maintenance ; les champs `[À COMPLÉTER]` (raison sociale, SIRET, contacts) sont à remplir avec l’entreprise.

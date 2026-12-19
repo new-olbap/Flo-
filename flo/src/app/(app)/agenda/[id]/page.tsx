@@ -10,7 +10,7 @@ import { isUuid } from "@/lib/form";
 import { whatsappLink } from "@/lib/notify";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { getTeam } from "@/lib/team";
-import { saveIntervention, setAppointmentStatus } from "../actions";
+import { saveIntervention, setAppointmentStatus, setNoInvoice } from "../actions";
 import AppointmentForm from "../AppointmentForm";
 import { formOptions } from "../options";
 import { STATUS_LABEL, type AgendaRow, type Status } from "../types";
@@ -44,6 +44,11 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
   const eq = (lien?.equipment ?? null) as unknown as { id: string; name: string; interval_months: number | null } | null;
   const devis = (lien?.quote ?? null) as unknown as { id: string; number: number; title: string } | null;
   const { data: facture } = devis ? await sb.from("invoices").select("id, number").eq("quote_id", devis.id).maybeSingle() : { data: null };
+  // Sans devis (SAV) : facture du rendez-vous ou « pas à facturer » (migration 0025 ; sans elle, rien ne s'affiche).
+  const [{ data: factureSav }, { data: sansFacture }] = !devis && a.customer_id ? await Promise.all([
+    sb.from("invoices").select("id, number").eq("appointment_id", id).maybeSingle(),
+    sb.from("appointments").select("no_invoice").eq("id", id).maybeSingle(),
+  ]) : [{ data: null }, { data: null }];
   const fait = !!bon || Date.parse(`${a.day}T${a.end_time}`) < Date.now(); // heure locale approximée : seulement pour proposer la facture
   // Client ou prestation archivés depuis : on les garde dans les listes pour ce rendez-vous.
   if (a.customer_id && !opts.customers.some(([v]) => v === a.customer_id)) opts.customers.push([a.customer_id, `${a.customer_name} (archivé)`]);
@@ -144,6 +149,25 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
           {facture ? <Link href={`/factures/${facture.id}`} className={secondaryBtn}>Voir la facture n° {facture.number}</Link>
             : fait ? <Link href={`/devis/${devis.id}?travaux=${a.day}#facture`} className={primaryBtn}>Créer la facture</Link>
             : <p className="text-sm text-muted">La facture se crée une fois l’intervention faite.</p>}
+        </Card>
+      )}
+
+      {!devis && sansFacture && a.status !== "cancelled" && (
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold"><Receipt size={18} aria-hidden /> Facture</h2>
+            <p className="text-sm text-muted">{factureSav ? "Intervention facturée." : sansFacture.no_invoice ? "Pas de facture pour cette intervention (contrat, garantie…)." : fait ? "Intervention sans devis : saisissez les lignes à facturer." : "La facture se crée une fois l’intervention faite."}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {factureSav ? <Link href={`/factures/${factureSav.id}`} className={secondaryBtn}>Voir la facture n° {factureSav.number}</Link>
+              : fait && !sansFacture.no_invoice && <Link href={`/agenda/${a.id}/facture`} className={primaryBtn}>Créer la facture</Link>}
+            {!factureSav && fait && (
+              <form action={setNoInvoice}>
+                <input type="hidden" name="id" value={a.id} /><input type="hidden" name="on" value={sansFacture.no_invoice ? "0" : "1"} />
+                <button className={secondaryBtn}>{sansFacture.no_invoice ? "Finalement, à facturer" : "Pas à facturer"}</button>
+              </form>
+            )}
+          </div>
         </Card>
       )}
 

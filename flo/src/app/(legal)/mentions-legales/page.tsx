@@ -1,22 +1,25 @@
-export const metadata = { title: "Mentions légales — Flo" };
+export const metadata = { title: "Mentions légales — Homeco Maintenance" };
 const A = ({ children }: { children: React.ReactNode }) => <mark>[À COMPLÉTER : {children}]</mark>;
 
 export default function MentionsLegales() {
   return (
     <>
       <h1>Mentions légales</h1>
-      <h2>Éditeur du service</h2>
-      <p>Le service Flo est édité par <strong>Alexandre Daniel Ducamp</strong>, entrepreneur individuel (micro-entreprise), <A>adresse</A>.</p>
+      <h2>Entreprise qui utilise ce service</h2>
+      <p>Ce site est l’espace de gestion de <strong>Homeco Maintenance</strong> (entretien et SAV d’équipements), qui l’utilise pour recevoir les demandes de ses clients, planifier ses interventions, établir ses devis et ses factures.</p>
       <ul>
-        <li>SIRET : <A>numéro SIRET</A></li>
-        <li>TVA non applicable, article 293 B du Code général des impôts.</li>
-        <li>Contact : <a href="mailto:ddmpalexandre@gmail.com" className="underline">ddmpalexandre@gmail.com</a></li>
-        <li>Directeur de la publication : Alexandre Daniel</li>
+        <li>Raison sociale et forme : <A>raison sociale, forme juridique, capital</A></li>
+        <li>Siège : <A>adresse</A></li>
+        <li>SIRET : <A>numéro SIRET</A> · RCS : <A>ville et numéro</A> · TVA intracommunautaire : <A>numéro</A></li>
+        <li>Contact : <A>téléphone et e-mail du service client</A></li>
+        <li>Directeur de la publication : <A>nom du dirigeant</A></li>
       </ul>
+      <h2>Éditeur du logiciel</h2>
+      <p>Le logiciel est conçu, maintenu et mis à disposition de Homeco Maintenance par <strong>Alexandre Daniel Ducamp</strong>, entrepreneur individuel (micro-entreprise), <A>adresse</A>, SIRET <A>numéro SIRET</A>. Contact : <a href="mailto:ddmpalexandre@gmail.com" className="underline">ddmpalexandre@gmail.com</a>.</p>
       <h2>Hébergement</h2>
-      <p>L’application est hébergée par <strong>Vercel Inc.</strong> (États-Unis), sur des serveurs situés en Europe (Paris). Les données sont stockées par <strong>Supabase Inc.</strong>, sur des serveurs situés en Irlande (Union européenne).</p>
+      <p>Site hébergé par <strong>Vercel Inc.</strong>, 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis, sur des serveurs situés en Europe. Données stockées par <strong>Supabase Inc.</strong> sur des serveurs situés en Irlande (Union européenne).</p>
       <h2>Propriété intellectuelle</h2>
-      <p>Le logiciel Flo, sa marque et ses contenus sont protégés. Toute reproduction sans autorisation est interdite. Les données saisies par les utilisateurs leur appartiennent.</p>
+      <p>Le logiciel et ses contenus sont protégés ; toute reproduction sans autorisation est interdite. Les données saisies (clients, équipements, interventions, devis, factures) appartiennent à Homeco Maintenance.</p>
     </>
   );
 }

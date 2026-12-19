@@ -1,9 +1,10 @@
 "use server";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getSession } from "@/lib/supabase/server";
 import { smsBooking } from "@/lib/sms-booking";
 import { go, isSignature, isUuid, str } from "@/lib/form";
-import { isIsoDate, isTime, plusMonths } from "@/lib/dates";
+import { addDays, isIsoDate, isTime, plusMonths, todayIn } from "@/lib/dates";
+import { lireLignes } from "@/lib/devis";
 import type { FormValues } from "./AppointmentForm";
 
 const ERRORS: Record<string, string> = {
@@ -91,4 +92,33 @@ export async function saveIntervention(fd: FormData) {
     if (eq) await sb.from("appointments").update({ equipment_id: eq.id }).eq("id", id);
   }
   go(`/agenda/${id}/bon`, "info", "Bon enregistré. Vous pouvez l’imprimer ou l’enregistrer en PDF.");
+}
+
+// Facture d'une intervention sans devis (SAV, dépannage) : lignes saisies par le bureau, numéro donné par la base.
+export async function createSavInvoice(fd: FormData) {
+  const id = str(fd, "id"), title = str(fd, "title", 200), tva = str(fd, "tva"), delai = Number(str(fd, "delai"));
+  if (!isUuid(id)) redirect("/agenda");
+  const back = (msg: string) => go(`/agenda/${id}/facture`, "erreur", msg);
+  const lines = lireLignes((k) => str(fd, k));
+  if (title.length < 2) back("Donnez un objet à la facture.");
+  if (typeof lines === "string") back(lines);
+  if (!["0", "5.5", "10", "20"].includes(tva) || ![0, 15, 30, 45].includes(delai)) back("TVA ou délai de paiement invalide.");
+  const session = (await getSession())!;
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("invoice_from_appointment", {
+    p_appointment: id, p_title: title, p_lines: lines, p_tva: Number(tva), p_due_on: addDays(todayIn(session.organization!.timezone), delai),
+  });
+  if (error || !data) back(error?.code === "23505" ? "Cette intervention a déjà sa facture." : error?.code === "FL014" ? "Cette intervention a un devis : facturez le devis."
+    : error?.code === "FL013" ? "Rendez-vous annulé ou sans client." : "Facture impossible (migration 0025 exécutée ? démo en lecture seule ?).");
+  go(`/factures/${data}`, "info", "Facture émise. Elle ne peut plus être modifiée : imprimez-la ou envoyez-la au client.");
+}
+
+// « Pas à facturer » (entretien sous contrat, garantie…) : l'intervention sort de « À facturer ». Réversible.
+export async function setNoInvoice(fd: FormData) {
+  const id = str(fd, "id"), on = fd.get("on") === "1";
+  if (!isUuid(id)) redirect("/agenda");
+  const sb = await createClient();
+  const { error } = await sb.from("appointments").update({ no_invoice: on }).eq("id", id);
+  if (error) go(`/agenda/${id}`, "erreur", "Modification impossible (migration 0025 exécutée ? démo en lecture seule ?).");
+  go(`/agenda/${id}`, "info", on ? "Noté : pas de facture pour cette intervention." : "L’intervention est de nouveau à facturer.");
 }

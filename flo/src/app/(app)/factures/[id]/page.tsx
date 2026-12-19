@@ -16,7 +16,7 @@ import { whatsappLink } from "@/lib/notify";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { creditInvoice, sendInvoice, setPaid } from "../actions";
 
-type Row = F & { id: string; quote_id: string | null; client_token?: string; sent_at?: string | null; credit_for?: string | null; customers: { email: string | null; phone: string | null } | null };
+type Row = F & { id: string; quote_id: string | null; appointment_id?: string | null; client_token?: string; sent_at?: string | null; credit_for?: string | null; customers: { email: string | null; phone: string | null } | null };
 type Ref = { id: string; number: number; issued_on: string } | null;
 
 function SendButton({ id, canal, children }: { id: string; canal: "email" | "sms"; children: React.ReactNode }) {
@@ -91,6 +91,7 @@ export default async function Facture({ params, searchParams }: { params: Promis
 
         <Card className="space-y-3">
           {f.quote_id && <Link href={`/devis/${f.quote_id}`} className="block text-sm underline">Voir le devis d’origine</Link>}
+          {f.appointment_id && <Link href={`/agenda/${f.appointment_id}`} className="block text-sm underline">Voir l’intervention</Link>}
           {origine && <Link href={`/factures/${origine.id}`} className="block text-sm underline">Voir la facture annulée (n° {origine.number})</Link>}
           {avoir && <Link href={`/factures/${avoir.id}`} className="block text-sm underline">Voir l’avoir n° {avoir.number}</Link>}
           {facture && f.client_token && (
