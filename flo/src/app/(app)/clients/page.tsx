@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { Download, Mail, Phone, Plus, Search, Upload } from "lucide-react";
+import { ClipboardCheck, Download, Mail, MapPin, Phone, Plus, Search, Upload, Wrench } from "lucide-react";
 import Card from "@/components/Card";
 import { Notice, inputCls, primaryBtn, secondaryBtn } from "@/components/ui";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getSession } from "@/lib/supabase/server";
+import { extrait } from "@/lib/recherche";
+import { getTeam } from "@/lib/team";
 import { createCustomer, importCustomers } from "./actions";
 import CustomerFields, { fullName, type Customer } from "./CustomerFields";
 
@@ -14,7 +16,7 @@ export default async function Clients({ searchParams }: {
 }) {
   const sp = await searchParams;
   const vue: Vue = sp.vue && sp.vue in VUES ? (sp.vue as Vue) : "tous";
-  const q = (sp.q ?? "").replace(/[,()*%\\]/g, " ").trim().slice(0, 80); // caractères spéciaux du filtre PostgREST retirés
+  const q = (sp.q ?? "").replace(/[,()*%\\"]/g, " ").trim().slice(0, 80); // caractères spéciaux du filtre PostgREST retirés
 
   const sb = await createClient();
   // shortcut: 200 fiches max affichées ; ajouter une pagination au-delà.
@@ -23,9 +25,25 @@ export default async function Clients({ searchParams }: {
   query = vue === "archives" ? query.not("archived_at", "is", null) : query.is("archived_at", null);
   if (vue === "clients") query = query.eq("kind", "client");
   if (vue === "prospects") query = query.eq("kind", "prospect");
-  if (q) query = query.or(["first_name", "last_name", "email", "phone"].map((f) => `${f}.ilike.*${q}*`).join(","));
-  const { data } = await query;
+  if (q) query = query.or(["first_name", "last_name", "email", "phone", "address"].map((f) => `${f}.ilike.*${q}*`).join(","));
+  // Le passé aussi : équipements (nom, marque, n° de série, adresse) et comptes rendus des bons.
+  const passe = q && vue !== "archives";
+  const [{ data }, { data: eqData }, { data: bonData }, team, session] = await Promise.all([
+    query,
+    passe ? sb.from("equipments").select("id, name, model, serial, site, customers(first_name, last_name)").is("archived_at", null)
+      .or(["name", "model", "serial", "site"].map((f) => `${f}.ilike.*${q}*`).join(",")).limit(20) : { data: [] },
+    passe ? sb.from("interventions").select("appointment_id, report, appointments!inner(starts_at, staff_id, customers(first_name, last_name))")
+      .ilike("report", `%${q}%`).order("signed_at", { ascending: false, nullsFirst: false }).limit(20) : { data: [] },
+    passe ? getTeam(sb) : [],
+    getSession(),
+  ]);
   const rows = (data ?? []) as Customer[];
+  type Nom = { first_name: string | null; last_name: string | null } | null;
+  const equipements = (eqData ?? []) as unknown as { id: string; name: string; model: string | null; serial: string | null; site: string | null; customers: Nom }[];
+  const bons = (bonData ?? []) as unknown as { appointment_id: string; report: string; appointments: { starts_at: string; staff_id: string; customers: Nom } }[];
+  const tech = new Map(team.map((m) => [m.user_id, m.name]));
+  const jour = (ts: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: session?.organization?.timezone }).format(new Date(ts));
+  const nom = (c: Nom) => (c ? fullName(c as Customer) : "Client supprimé");
 
   return (
     <main className="space-y-5">
@@ -80,7 +98,7 @@ export default async function Clients({ searchParams }: {
           <label className="relative flex-1">
             <span className="sr-only">Rechercher</span>
             <Search size={16} aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" defaultValue={q} placeholder="Nom, téléphone, e-mail…" className={`${inputCls} pl-10`} />
+            <input name="q" defaultValue={q} placeholder="Nom, adresse, équipement, n° de série, compte rendu…" className={`${inputCls} pl-10`} />
           </label>
           <button className={secondaryBtn}>Rechercher</button>
         </form>
@@ -94,7 +112,7 @@ export default async function Clients({ searchParams }: {
         </nav>
       </Card>
 
-      <Card className="p-2 md:p-3">
+      {(rows.length > 0 || !(equipements.length || bons.length)) && <Card className="p-2 md:p-3">
         {rows.length === 0 ? (
           <p className="p-6 text-center text-muted">{q ? "Aucun résultat." : "Aucune fiche pour l’instant."}</p>
         ) : (
@@ -113,7 +131,44 @@ export default async function Clients({ searchParams }: {
             ))}
           </ul>
         )}
-      </Card>
+      </Card>}
+
+      {equipements.length > 0 && (
+        <Card className="space-y-2 p-2 md:p-3">
+          <h2 className="px-3 pt-2 font-semibold">Équipements ({equipements.length})</h2>
+          <ul className="divide-y divide-line">
+            {equipements.map((e) => (
+              <li key={e.id}>
+                <Link href={`/entretiens/${e.id}`} className="lift flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-3">
+                  <span className="flex items-center gap-2 font-semibold"><Wrench size={16} aria-hidden className="text-muted" />{e.name}</span>
+                  <span className="text-sm">{nom(e.customers)}</span>
+                  {(e.model || e.serial) && <span className="text-sm text-muted">{[e.model, e.serial && `n° ${e.serial}`].filter(Boolean).join(" · ")}</span>}
+                  {e.site && <span className="flex items-center gap-1 text-sm text-muted"><MapPin size={14} aria-hidden />{e.site}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {bons.length > 0 && (
+        <Card className="space-y-2 p-2 md:p-3">
+          <h2 className="px-3 pt-2 font-semibold">Interventions passées ({bons.length}{bons.length === 20 ? ", les plus récentes" : ""})</h2>
+          <ul className="divide-y divide-line">
+            {bons.map((b) => (
+              <li key={b.appointment_id}>
+                <Link href={`/agenda/${b.appointment_id}`} className="lift block space-y-1 px-3 py-3">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="flex items-center gap-2 font-semibold"><ClipboardCheck size={16} aria-hidden className="text-muted" />{nom(b.appointments.customers)}</span>
+                    <span className="text-sm text-muted">{jour(b.appointments.starts_at)} · {tech.get(b.appointments.staff_id) ?? "Technicien parti"}</span>
+                  </span>
+                  <span className="block text-sm text-muted">{extrait(b.report, q)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </main>
   );
 }
