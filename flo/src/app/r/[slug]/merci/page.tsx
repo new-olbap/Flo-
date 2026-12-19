@@ -8,7 +8,7 @@ export default async function Merci({ params, searchParams }: { params: Promise<
   return (
     <main className="mx-auto grid min-h-[70vh] max-w-xl place-items-center px-4 text-center">
       <div className="space-y-4">
-        <div className="mx-auto grid h-14 w-14 place-items-center bg-ink text-bg"><Check size={28} aria-hidden /></div>
+        <div className="mx-auto grid h-14 w-14 place-items-center bg-brand text-white"><Check size={28} aria-hidden /></div>
         <h1 className="text-3xl font-black">Demande envoyée</h1>
         <p className="text-muted">
           {isIsoDate(date) && time && /^\d{2}:\d{2}$/.test(time) ? <>Votre demande pour le <strong className="text-ink">{fmt(date, { weekday: "long", day: "numeric", month: "long" })} à {time}</strong> a bien été transmise. </> : "Votre demande a bien été transmise. "}

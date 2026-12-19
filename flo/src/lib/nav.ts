@@ -1,10 +1,11 @@
 import {
   LayoutDashboard, CalendarDays, Users, Inbox, BellRing, Link2, UsersRound, Wrench,
-  BarChart3, Settings, CreditCard, Route, FileText, Receipt,
+  BarChart3, Settings, Route, FileText, Receipt,
+  type LucideIcon,
 } from "lucide-react";
 
 // Pages du cahier des charges (section 4). href "/" = dashboard. ownerOnly = réservé au propriétaire.
-export const NAV = [
+export const NAV: { href: string; label: string; icon: LucideIcon; desc: string; ownerOnly?: boolean }[] = [
   { href: "/", label: "Tableau de bord", icon: LayoutDashboard, desc: "" },
   { href: "/agenda", label: "Agenda", icon: CalendarDays, desc: "Créer, déplacer, modifier, annuler ou confirmer un RDV." },
   { href: "/tournee", label: "Tournée", icon: Route, desc: "Les rendez-vous du jour dans l’ordre, avec l’itinéraire." },
@@ -18,5 +19,4 @@ export const NAV = [
   { href: "/equipe", label: "Équipe", icon: UsersRound, desc: "Inviter un collaborateur, définir son rôle et ses disponibilités." },
   { href: "/statistiques", label: "Statistiques", icon: BarChart3, desc: "Filtrer les périodes, suivre les réservations et les annulations." },
   { href: "/parametres", label: "Paramètres", icon: Settings, desc: "Modifier l’entreprise, connecter Google, configurer les rappels." },
-  { href: "/abonnement", label: "Abonnement", icon: CreditCard, desc: "Votre abonnement et vos factures.", ownerOnly: true },
 ];

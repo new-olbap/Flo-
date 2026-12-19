@@ -71,16 +71,16 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           <nav className="flex gap-1" aria-label="Affichage">
             {(Object.keys(VUES) as Vue[]).map((v) => (
               <Link key={v} href={url(v, date)} aria-current={v === vue ? "page" : undefined}
-                className={`px-3 py-2 text-sm font-medium ${v === vue ? "bg-ink text-bg" : "bg-surface text-muted hover:text-ink"}`}>{VUES[v]}</Link>
+                className={`px-3 py-2 text-sm font-medium ${v === vue ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`}>{VUES[v]}</Link>
             ))}
           </nav>
         </div>
         {team.length > 1 && (
           <nav className="flex flex-wrap gap-2 text-sm" aria-label="Personnes">
-            <Link href={url(vue, date, null)} aria-current={!qui ? "page" : undefined} className={`px-3 py-1.5 ${!qui ? "bg-ink text-bg" : "bg-surface text-muted hover:text-ink"}`}>Toute l’équipe</Link>
+            <Link href={url(vue, date, null)} aria-current={!qui ? "page" : undefined} className={`px-3 py-1.5 ${!qui ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`}>Toute l’équipe</Link>
             {team.map((m) => (
               <Link key={m.user_id} href={url(vue, date, m.user_id)} aria-current={qui === m.user_id ? "page" : undefined}
-                className={`flex items-center gap-2 px-3 py-1.5 ${qui === m.user_id ? "bg-ink text-bg" : "bg-surface text-muted hover:text-ink"}`}>
+                className={`flex items-center gap-2 px-3 py-1.5 ${qui === m.user_id ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`}>
                 <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: couleur[m.user_id] }} />{m.name}
               </Link>
             ))}

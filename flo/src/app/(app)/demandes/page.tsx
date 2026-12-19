@@ -43,7 +43,7 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
         <details open={!!sp.email} className="border border-line">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Ajouter une demande reçue par e-mail</summary>
           <form action={addEmailRequest} className="space-y-3 border-t border-line p-4">
-            <p className="text-xs text-muted">Copiez tout l’e-mail du client (avec la ligne « De : » si possible) et collez-le ici. Flo retrouve la fiche du client par son e-mail ou son téléphone, ou la crée.
+            <p className="text-xs text-muted">Copiez tout l’e-mail du client (avec la ligne « De : » si possible) et collez-le ici. Homeco retrouve la fiche du client par son e-mail ou son téléphone, ou la crée.
               {process.env.FLO_EMAIL_DOMAIN && <> Pour ne plus coller à la main : <Link href="/parametres" className="text-ink underline">recevez-les automatiquement</Link>.</>}</p>
             <textarea name="texte" required maxLength={20000} placeholder={"De : Paul Durand <paul.durand@exemple.fr>\nObjet : Fuite sous l’évier\n\nBonjour, vous pourriez passer cette semaine ?\n06 12 34 56 78"} className={`${inputCls} min-h-40`} />
             <button className={primaryBtn}>Ajouter la demande</button>
@@ -53,7 +53,7 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
         <nav className="flex gap-1" aria-label="Filtrer">
           {[["", "À traiter"], ["traitees", "Traitées"]].map(([v, l]) => (
             <Link key={v} href={v ? `/demandes?vue=${v}` : "/demandes"} aria-current={traitees === !!v ? "page" : undefined}
-              className={`px-3 py-2 text-sm font-medium ${traitees === !!v ? "bg-ink text-bg" : "bg-surface text-muted hover:text-ink"}`}>{l}</Link>
+              className={`px-3 py-2 text-sm font-medium ${traitees === !!v ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`}>{l}</Link>
           ))}
         </nav>
         <Notice erreur={sp.erreur} info={sp.info} />
@@ -72,7 +72,7 @@ export default async function Demandes({ searchParams }: { searchParams: Promise
                 <h2 className="text-lg font-semibold">{c ? <Link href={`/clients/${c.id}`} className="hover:underline">{name}</Link> : name}</h2>
                 <p className="text-xs text-muted">{SOURCE[r.source]} · reçue le {new Date(r.created_at).toLocaleString("fr-FR", { timeZone: tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</p>
               </div>
-              <span className={`px-2 py-0.5 text-xs font-semibold ${r.status === "new" ? "bg-accent-2 text-white" : r.status === "accepted" ? "bg-ink text-bg" : "bg-surface text-muted"}`}>{ETAT[r.status]}</span>
+              <span className={`px-2 py-0.5 text-xs font-semibold ${r.status === "new" ? "bg-accent-2 text-white" : r.status === "accepted" ? "bg-brand text-white" : "bg-surface text-muted"}`}>{ETAT[r.status]}</span>
             </div>
             {a && (
               <p className="bg-surface px-4 py-3 text-sm">

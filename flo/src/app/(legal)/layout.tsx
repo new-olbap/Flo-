@@ -1,9 +1,10 @@
 import Link from "next/link";
+import Logo from "@/components/Logo";
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <Link href="/" className="text-2xl font-black tracking-tight">Flo</Link>
+      <Link href="/" className="inline-block"><Logo /></Link>
       <article className="mt-8 space-y-4 text-sm leading-relaxed text-muted [&_h1]:text-3xl [&_h1]:font-black [&_h1]:text-ink [&_h2]:pt-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-ink [&_mark]:bg-accent-2/20 [&_mark]:px-1 [&_mark]:text-accent-2">
         {children}
       </article>

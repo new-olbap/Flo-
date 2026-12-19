@@ -115,7 +115,7 @@ export async function disconnectCalendar() {
 export async function connectMailbox(fd: FormData) {
   const s = await getSession();
   if (!s?.organization) redirect("/connexion");
-  if (!mailReady()) go("/parametres", "erreur", "La lecture des e-mails n’est pas encore activée sur Flo.");
+  if (!mailReady()) go("/parametres", "erreur", "La lecture des e-mails n’est pas encore activée.");
   const email = str(fd, "email", 254).toLowerCase();
   const password = String(fd.get("password") ?? "").replace(/\s+/g, "").slice(0, 200); // Gmail affiche son code en 4 groupes
   const host = str(fd, "host", 100) || guessHost(email);
@@ -132,7 +132,7 @@ export async function connectMailbox(fd: FormData) {
     { onConflict: "organization_id,user_id" },
   );
   if (error) go("/parametres", "erreur", "Connexion de la boîte impossible, veuillez réessayer.");
-  go("/parametres/boite-mail", "info", "Boîte mail connectée. Lancez le rattrapage : Flo lit vos e-mails des 18 derniers mois.");
+  go("/parametres/boite-mail", "info", "Boîte mail connectée. Lancez le rattrapage : Homeco lit vos e-mails des 18 derniers mois.");
 }
 
 export async function disconnectMailbox() {
@@ -140,5 +140,5 @@ export async function disconnectMailbox() {
   if (!s?.organization) redirect("/connexion");
   const sb = await createClient();
   await sb.from("mail_accounts").delete().eq("user_id", s.user.id);
-  go("/parametres", "info", "Boîte mail déconnectée : Flo ne la lit plus, et son mot de passe est effacé.");
+  go("/parametres", "info", "Boîte mail déconnectée : Homeco ne la lit plus, et son mot de passe est effacé.");
 }

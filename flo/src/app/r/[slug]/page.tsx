@@ -26,7 +26,7 @@ const duree = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m 
 const prix = (c: number | null) => (c === null ? null : `${(c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0 })} €`);
 const Step = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
   <section className="space-y-3 border-t border-line pt-6">
-    <h2 className="flex items-center gap-3 text-lg font-semibold"><span className="grid h-7 w-7 place-items-center bg-ink text-sm text-bg">{n}</span>{title}</h2>
+    <h2 className="flex items-center gap-3 text-lg font-semibold"><span className="grid h-7 w-7 place-items-center bg-brand text-sm text-white">{n}</span>{title}</h2>
     {children}
   </section>
 );
@@ -53,7 +53,7 @@ export default async function Reserver({ params, searchParams }: { params: Promi
   const moment = time ? (time < "12:00" ? "matin" : "aprem")
     : sp.moment === "matin" || sp.moment === "aprem" ? sp.moment
     : !parMoment.aprem.length ? "matin" : !parMoment.matin.length ? "aprem" : null;
-  const choice = (on: boolean) => `border px-3 py-2 text-sm font-medium transition ${on ? "border-ink bg-ink text-bg" : "border-line bg-surface hover:border-black/30"}`;
+  const choice = (on: boolean) => `border px-3 py-2 text-sm font-medium transition ${on ? "border-brand bg-brand text-white" : "border-line bg-surface hover:border-black/30"}`;
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-10">
@@ -143,7 +143,7 @@ export default async function Reserver({ params, searchParams }: { params: Promi
         </Step>
       )}
       <footer className="border-t border-line pt-6 text-xs text-muted">
-        Réservation en ligne propulsée par <strong className="text-ink">Flo</strong> · <Link href="/mentions-legales" className="underline">Mentions légales</Link> · <Link href="/confidentialite" className="underline">Confidentialité</Link>
+        Demande en ligne · <strong className="text-ink">Homeco Maintenance</strong> · <Link href="/mentions-legales" className="underline">Mentions légales</Link> · <Link href="/confidentialite" className="underline">Confidentialité</Link>
       </footer>
     </main>
   );

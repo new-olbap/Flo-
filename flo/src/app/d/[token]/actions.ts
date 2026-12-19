@@ -27,6 +27,6 @@ async function alerteSignature(sb: Awaited<ReturnType<typeof createClient>>, tok
   for (const r of (data ?? []) as { email: string; org_name: string; number: number; title: string; signer_name: string; quote_id: string }[]) {
     const lien = await publicUrl(`/devis/${r.quote_id}`);
     await sendMail(r.email, `Devis n° ${r.number} signé par ${r.signer_name}`,
-      `Bonne nouvelle : ${r.signer_name} vient de signer en ligne le devis n° ${r.number} (${r.title}) de ${r.org_name}.\n\nPlanifier les travaux ou créer la facture : ${lien}\n\nFlo`);
+      `Bonne nouvelle : ${r.signer_name} vient de signer en ligne le devis n° ${r.number} (${r.title}) de ${r.org_name}.\n\nPlanifier les travaux ou créer la facture : ${lien}\n\nHomeco Maintenance`);
   }
 }

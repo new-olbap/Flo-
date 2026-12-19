@@ -8,7 +8,7 @@ import { fmt, todayIn } from "@/lib/dates";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { closeQuote } from "./actions";
 
-export const metadata = { title: "À relancer — Flo" };
+export const metadata = { title: "À relancer — Homeco Maintenance" };
 
 type Contact = { id: string; first_name: string | null; last_name: string | null; phone: string | null; email: string | null };
 type Row = { key: string; c: Contact; why: string; text: string; service?: string; quote?: string; about?: string | null };

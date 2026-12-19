@@ -53,7 +53,7 @@ export default async function Clients({ searchParams }: {
             <a href="/modele-clients.csv" download className="inline-block text-sm underline">Télécharger un modèle à remplir (Excel)</a>
             <label className="block text-sm font-medium">
               Fichier (.csv ou .vcf, 2 Mo maximum)
-              <input type="file" name="file" required accept=".csv,.txt,.vcf,text/csv,text/vcard" className={`${inputCls} mt-1 file:mr-3 file:border-0 file:bg-ink file:px-3 file:py-1 file:text-sm file:font-semibold file:text-bg`} />
+              <input type="file" name="file" required accept=".csv,.txt,.vcf,text/csv,text/vcard" className={`${inputCls} mt-1 file:mr-3 file:border-0 file:bg-brand file:px-3 file:py-1 file:text-sm file:font-semibold file:text-white`} />
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="prospects" className="h-4 w-4 accent-[var(--ink)]" /> Importer comme prospects
@@ -87,7 +87,7 @@ export default async function Clients({ searchParams }: {
         <nav className="flex flex-wrap gap-2" aria-label="Filtrer">
           {(Object.keys(VUES) as Vue[]).map((v) => (
             <Link key={v} href={`/clients?vue=${v}${q ? `&q=${encodeURIComponent(q)}` : ""}`} aria-current={v === vue ? "page" : undefined}
-              className={`px-3 py-1 text-sm font-medium ${v === vue ? "bg-ink text-bg" : "bg-surface text-muted hover:text-ink"}`}>
+              className={`px-3 py-1 text-sm font-medium ${v === vue ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`}>
               {VUES[v]}
             </Link>
           ))}

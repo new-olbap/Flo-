@@ -55,7 +55,7 @@ export default async function Trouvailles({ sb, since }: { sb: Sb; since: string
 
   return (
     <Card className="space-y-5">
-      <h2 className="text-lg font-semibold">Ce que Flo a trouvé</h2>
+      <h2 className="text-lg font-semibold">Ce que Homeco a trouvé</h2>
       {sections.map((s) => (
         <section key={s.title} className="space-y-2">
           <h3 className="flex items-center gap-2 font-semibold">

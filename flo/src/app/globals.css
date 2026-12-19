@@ -1,24 +1,28 @@
 @import "tailwindcss";
 
-/* FLO — fond blanc, texte noir + une seule couleur d'accent. Changer --accent-2 suffit à essayer une autre couleur. */
+/* Homeco Maintenance — fond gris-bleu clair, cartes blanches, bleu « technique ». Changer --brand suffit à changer de couleur. */
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --ink: #111111;          /* texte principal */
-  --muted: #6b7280;        /* texte secondaire */
-  --accent: #111111;       /* remplissages (graphique) */
-  --accent-ink: #111111;   /* liens */
-  --accent-2: #c2410c;     /* accent : urgent, aujourd'hui — orange assez foncé pour se lire sur blanc */
-  --surface: rgb(0 0 0 / 0.03);
-  --line: rgb(0 0 0 / 0.1);
+  --bg: #f4f6fa;           /* fond des pages */
+  --ink: #0f172a;          /* texte principal */
+  --muted: #64748b;        /* texte secondaire */
+  --brand: #1d4ed8;        /* boutons, sélection, liens (contraste 6,7:1 sur blanc) */
+  --brand-ink: #0f2a5c;    /* nom « Homeco » */
+  --accent: var(--brand);  /* remplissages (graphiques) */
+  --accent-ink: var(--brand);
+  --accent-2: #c2410c;     /* urgent, à traiter — orange foncé lisible sur blanc */
+  --surface: rgb(15 23 42 / 0.04);
+  --line: rgb(15 23 42 / 0.1);
   --glass: #ffffff;
-  --glass-border: rgb(0 0 0 / 0.1);
+  --glass-border: rgb(15 23 42 / 0.08);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-ink: var(--accent-ink);
@@ -32,28 +36,27 @@ body {
   background: var(--bg);
   min-height: 100vh;
 }
+@media print { body { background: #fff; } }
+
+/* Coins arrondis par défaut (boutons, champs, pastilles colorées) ; une classe rounded-* explicite l'emporte. */
+@layer base {
+  :where(button, input, select, textarea, [class*="bg-brand"], [class*="bg-surface"], [class*="bg-accent-2"]) { border-radius: 0.5rem; }
+}
 
 @utility glass {
   background: var(--glass);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  border-radius: 0;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
 }
 
-@theme {
-  --animate-tumble: tumble 10s linear infinite;
-  @keyframes tumble {
-    from { transform: rotateX(0deg) rotateY(0deg); }
-    to { transform: rotateX(360deg) rotateY(720deg); }
-  }
-}
 
 /* Survol discret des éléments cliquables (listes, agenda) */
 @utility lift {
   transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-  &:hover { border-color: rgb(0 0 0 / 0.2); background-color: rgb(0 0 0 / 0.03); }
+  &:hover { border-color: rgb(29 78 216 / 0.35); background-color: rgb(29 78 216 / 0.03); }
   @media (prefers-reduced-motion: no-preference) {
     &:hover { transform: translateY(-2px); }
   }

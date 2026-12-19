@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
   if (error) return new Response("Erreur", { status: 500 });
   if (!data) return new Response("Introuvable", { status: 404 });
   const feed = data as { name: string; staff: string; events: FeedEvent[] };
-  const name = team ? `FLO · ${feed.name} (équipe)` : feed.staff ? `FLO · ${feed.name} (${feed.staff})` : `FLO · ${feed.name}`;
+  const name = team ? `Homeco · ${feed.name} (équipe)` : feed.staff ? `Homeco · ${feed.name} (${feed.staff})` : `Homeco · ${feed.name}`;
   return new Response(buildIcs(name, feed.events), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",

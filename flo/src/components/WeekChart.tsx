@@ -19,7 +19,7 @@ export default function WeekChart({ data }: { data: DayStat[] }) {
         <div className="flex" role="group" aria-label="Période">
           {([7, 30] as const).map((p) => (
             <button key={p} onClick={() => setPeriod(p)} aria-pressed={period === p}
-              className={`px-3 py-1.5 text-sm font-medium transition-colors ${period === p ? "bg-ink text-bg" : "bg-surface text-muted hover:text-ink"}`}>
+              className={`px-3 py-1.5 text-sm font-medium transition-colors ${period === p ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`}>
               {p} jours
             </button>
           ))}

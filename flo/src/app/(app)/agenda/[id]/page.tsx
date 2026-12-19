@@ -64,7 +64,7 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
             </p>
             <p className="text-sm text-muted">Avec {a.staff_name || "—"}</p>
           </div>
-          <span className={`px-2 py-1 text-xs font-semibold ${a.status === "pending" ? "bg-accent-2 text-white" : a.status === "confirmed" ? "bg-ink text-bg" : "bg-surface text-muted"}`}>
+          <span className={`px-2 py-1 text-xs font-semibold ${a.status === "pending" ? "bg-accent-2 text-white" : a.status === "confirmed" ? "bg-brand text-white" : "bg-surface text-muted"}`}>
             {STATUS_LABEL[a.status]}
           </span>
         </div>

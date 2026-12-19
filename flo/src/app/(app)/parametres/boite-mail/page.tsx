@@ -8,7 +8,7 @@ import Trouvailles from "./Trouvailles";
 import { refaireRattrapage } from "./actions";
 import { secondaryBtn } from "@/components/ui";
 
-export const metadata = { title: "Rattrapage de la boîte mail — Flo" };
+export const metadata = { title: "Rattrapage de la boîte mail — Homeco Maintenance" };
 export const maxDuration = 60; // chaque étape lit la boîte pendant 25 secondes au plus
 
 export default async function BoiteMail({ searchParams }: { searchParams: Promise<{ erreur?: string; info?: string }> }) {
@@ -24,7 +24,7 @@ export default async function BoiteMail({ searchParams }: { searchParams: Promis
         {data ? (
           <>
             <p className="text-sm text-muted">
-              Flo lit les e-mails de <strong className="text-ink">{data.email}</strong> des 18 derniers mois (reçus et envoyés) et prépare tout :
+              Homeco lit les e-mails de <strong className="text-ink">{data.email}</strong> des 18 derniers mois (reçus et envoyés) et prépare tout :
               les demandes encore sans réponse, les devis jamais relancés, les fiches clients, et les entretiens à prévoir retrouvés dans vos factures et attestations.
             </p>
             <Rattrapage initial={b ? { total: b.total, done: b.done, found: b.found, error: data.last_error ?? undefined } : null} />

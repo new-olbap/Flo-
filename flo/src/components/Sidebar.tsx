@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, LayoutDashboard, LogOut, Menu, Plus, Users, X } from "lucide-react";
 import { NAV } from "@/lib/nav";
 import { signOut } from "@/lib/actions";
-import Shape3D from "@/components/Shape3D";
+import Logo from "@/components/Logo";
 import type { Role } from "@/lib/supabase/server";
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
@@ -20,16 +20,16 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
 
   return (
     <>
-      <nav aria-label="Navigation principale" className="fixed left-0 top-0 z-20 hidden h-screen print:!hidden w-64 flex-col gap-1 overflow-y-auto border-r border-line bg-[#fafafa] p-4 md:flex">
+      <nav aria-label="Navigation principale" className="fixed left-0 top-0 z-20 hidden h-screen print:!hidden w-64 flex-col gap-1 overflow-y-auto rounded-none border-r border-line bg-white p-4 md:flex">
         <Link href="/" className="px-3 pb-6 pt-2">
-          <span className="flex items-center gap-3"><span className="text-3xl font-black tracking-tight">Flo</span><Shape3D /></span>
-          <span className="mt-1 block truncate text-xs font-medium text-muted">{orgName}</span>
+          <Logo size={36} />
+          <span className="mt-3 block truncate text-xs font-medium text-muted">{orgName}</span>
         </Link>
         {nav.map(({ href, label, icon: Icon }) => {
           const active = isActive(path, href);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined}
-              className={`group flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-ink text-bg" : "text-muted hover:bg-surface hover:text-ink"}`}>
+              className={`group flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-brand/10 font-semibold text-brand" : "text-muted hover:bg-surface hover:text-ink"} rounded-lg`}>
               <Icon size={20} aria-hidden className="transition-transform motion-safe:group-hover:translate-x-0.5" />
               {label}
               {href === "/demandes" && <Badge n={newRequests} />}
@@ -44,7 +44,7 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
           <MobileItem key={href} href={href} label={label} active={isActive(path, href)}><Icon size={22} aria-hidden /></MobileItem>
         ))}
         <Link href="/agenda/nouveau" aria-label="Nouveau rendez-vous" className="flex items-center justify-center py-2">
-          <span className="grid h-11 w-11 place-items-center bg-ink text-bg active:scale-95"><Plus size={24} aria-hidden /></span>
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-brand text-white shadow-md active:scale-95"><Plus size={24} aria-hidden /></span>
         </Link>
         <MobileItem href="/clients" label="Clients" active={isActive(path, "/clients")}><Users size={22} aria-hidden /></MobileItem>
         <button onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu-plus"
@@ -59,12 +59,12 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
           <button aria-label="Fermer le menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/40" />
           <div id="menu-plus" className="absolute inset-x-0 bottom-0 border-t border-line bg-bg p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] motion-safe:animate-[modal-in_.2s_ease-out]">
             <div className="mb-3 flex items-center justify-between">
-              <span className="flex items-center gap-3"><span className="text-2xl font-black">Flo</span><span className="truncate text-sm text-muted">{orgName}</span></span>
+              <Logo size={30} sub={orgName} />
               <button onClick={() => setOpen(false)} aria-label="Fermer" className="p-2 text-muted hover:text-ink"><X size={20} /></button>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {more.map(({ href, label, icon: Icon }) => (
-                <Link key={href} href={href} className={`flex items-center gap-3 px-3 py-3 text-sm font-medium ${isActive(path, href) ? "bg-ink text-bg" : "bg-surface text-ink"}`}>
+                <Link key={href} href={href} className={`flex items-center gap-3 px-3 py-3 text-sm font-medium ${isActive(path, href) ? "bg-brand/10 text-brand" : "bg-surface text-ink"} rounded-lg`}>
                   <Icon size={18} aria-hidden />{label}
                   {href === "/demandes" && <Badge n={newRequests} />}
                 </Link>
@@ -85,9 +85,9 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
 function MobileItem({ href, label, active, children }: { href: string; label: string; active: boolean; children: React.ReactNode }) {
   return (
     <Link href={href} aria-current={active ? "page" : undefined}
-      className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${active ? "text-ink" : "text-muted"}`}>
+      className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${active ? "text-brand" : "text-muted"}`}>
       {children}{label}
-      <span className={`h-0.5 w-5 ${active ? "bg-ink" : "bg-transparent"}`} />
+      <span className={`h-0.5 w-5 ${active ? "bg-brand" : "bg-transparent"}`} />
       <Pending mobile />
     </Link>
   );

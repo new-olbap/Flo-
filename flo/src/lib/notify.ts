@@ -63,10 +63,10 @@ async function brevo(path: string, body: unknown) {
 
 export async function sendSms(phone: string | null | undefined, text: string) {
   const to = smsNumber(phone);
-  return to ? brevo("transactionalSMS/sms", { sender: process.env.SMS_SENDER || "FLO", recipient: to, content: gsm(text), type: "transactional" }) : false;
+  return to ? brevo("transactionalSMS/sms", { sender: process.env.SMS_SENDER || "HOMECO", recipient: to, content: gsm(text), type: "transactional" }) : false;
 }
 
 export async function sendMail(to: string, subject: string, text: string) {
   const from = process.env.MAIL_FROM; // ex. bonjour@getflo.eu, une adresse du domaine vérifié chez Brevo
-  return from ? brevo("smtp/email", { sender: { name: "Flo", email: from }, to: [{ email: to }], subject, textContent: text }) : false;
+  return from ? brevo("smtp/email", { sender: { name: process.env.MAIL_NAME || "Homeco Maintenance", email: from }, to: [{ email: to }], subject, textContent: text }) : false;
 }

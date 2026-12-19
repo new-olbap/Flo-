@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import Card from "@/components/Card";
-import Halftone from "@/components/Halftone";
 import MiniCalendar from "@/components/MiniCalendar";
 import WeekChart, { type DayStat } from "@/components/WeekChart";
 import { primaryBtn, secondaryBtn } from "@/components/ui";
@@ -57,12 +56,9 @@ export default async function Dashboard() {
   return (
     <main className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       <Card className="relative overflow-hidden lg:col-span-2">
-        {/* Mobile : bandeau de points en haut ; ordinateur : points à droite, à côté du texte */}
-        <Halftone cols={34} rows={10} cx={0.7} cy={0.1} reach={0.6} className="absolute inset-x-0 top-0 h-28 w-full text-black/15 [mask-image:linear-gradient(to_bottom,#000_40%,transparent)] md:hidden" />
-        <Halftone className="absolute inset-y-0 right-0 hidden h-full w-3/5 text-black/15 [mask-image:linear-gradient(to_right,transparent,#000_35%)] md:block" />
-        <div className="relative pt-20 md:pt-0">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted">Votre espace de travail</p>
-          <h1 className="mt-2 text-4xl font-black uppercase tracking-tight md:text-5xl">Bonjour{session.firstName ? `, ${session.firstName}` : ""}</h1>
+        <div className="relative">
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Espace maintenance</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Bonjour{session.firstName ? `, ${session.firstName}` : ""}</h1>
           <p className="mt-2 max-w-xs font-medium text-muted">
             {pending.length ? `${pending.length} rendez-vous à confirmer.` : "Tout est à jour."} {weekTotal} rendez-vous cette semaine.
           </p>

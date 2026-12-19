@@ -8,7 +8,7 @@ const HOUR = 56; // hauteur d'une heure en pixels
 // Moment occupé dans l'agenda existant d'une personne (Google, iPhone, Outlook), sans titre.
 export type Busy = { user_id: string; day: string; start_time: string; end_time: string };
 const BLOCK: Record<Status, string> = {
-  confirmed: "bg-ink text-bg",
+  confirmed: "bg-brand text-white",
   pending: "bg-accent-2 text-white",
   cancelled: "border border-line bg-surface text-muted line-through",
 };
