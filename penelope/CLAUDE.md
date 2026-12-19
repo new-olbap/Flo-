@@ -25,6 +25,7 @@ Sans accès API Extrabat (aucune réponse d’Extrabat), l’agent de la v10 pil
 - Pas encore possible par Edge : créer une fiche client, ajouter une note, lister les devis. Il faut voir les formulaires réels d’Extrabat (captures ou page enregistrée sur un client test).
 
 Test : python -X utf8 Assistant\test_edge_agent.py (faux pilote, aucun navigateur)
+Simulation complète : python -X utf8 Assistant\test_simulation_edge.py (vraie page, vrai serveur, vrai pilote Edge sur un faux MyExtrabat intercepté, modèle IA scripté). Le faux portail reprend les sélecteurs attendus par le code v9 : il prouve l’enchaînement, pas la fidélité au vrai site.
 
 ## Version 10
 

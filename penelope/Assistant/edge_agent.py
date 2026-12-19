@@ -58,6 +58,15 @@ def ouvrir_client(a):
 def lire(action):
  return lambda a:{'resultat':call(dict(action=action,clientContext=bound()[4])).get('notice') or 'Rien de lisible.'}
 
+def dernier_devis(a):
+ r=call(dict(action='lastQuote',clientContext=bound()[4]))
+ out={'resultat':r.get('notice') or 'Rien de lisible.'}
+ if r.get('quoteOpened'):
+  # Edge affiche maintenant le devis, plus la fiche : la v9 exige de rouvrir le client.
+  driver.picker.bound=None
+  out['info']='Pour continuer sur ce client (articles, devis), rouvre sa fiche avec chercher_client.'
+ return out
+
 def chercher_article(a):
  ctx=bound()
  term=' '.join(re.sub(r"[^\wÀ-ÿ ’'-]",' ',str(a['terme'])).split())[:55]
@@ -109,7 +118,7 @@ def execute(request,recap):
  return {'text':r.get('notice') or 'Saisie non confirmée. Vérifie Edge.','done':True},bool(r.get('partial'))
 
 READS={'chercher_client':chercher_client,'ouvrir_client':ouvrir_client,'coordonnees_client':lire('contactClient'),
- 'dernier_devis':lire('lastQuote'),'chercher_article':chercher_article}
+ 'dernier_devis':dernier_devis,'chercher_article':chercher_article}
 WRITES={'remplir_devis':remplir_devis}
 TOOLS=[
  fn('chercher_client','Cherche un client dans Extrabat (Edge) par nom ou téléphone, ou par adresse avec par=adresse. Ouvre directement la fiche s’il n’y a qu’un résultat sûr, sinon renvoie des choix numérotés.',{'terme':S,'par':{'type':'string','enum':['nom','adresse']}},['terme']),
