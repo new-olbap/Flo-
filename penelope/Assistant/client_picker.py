@@ -64,9 +64,10 @@ def widget_rows(page,menu):
  for item in items:
   if norm(item['text'])=='ajouter un contact':continue
   if (mode=='name' and not item['marked']) or not item['category'] or item['link']:continue
-  match=re.fullmatch(r'([^()\n]{2,100}?)\s*\(([^()\n]{1,70})\)',item['title'])
+  # Vrai site : la ville peut manquer (« Test Franck () », « test ») et le nom peut contenir des parenthèses.
+  match=re.fullmatch(r'([^\n]{2,100}?)(?:\s*\(([^()\n]{0,70})\))?',item['title'])
   if not match or re.search(r'\b(ajouter|creer|modifier|supprimer|exporter|envoyer|afficher|nouveau)\b',norm(item['title'])):continue
-  name,city=[s.strip() for s in match.groups()]
+  name,city=[(s or '').strip() for s in match.groups()]
   if mode=='name' and not all(word in norm(name).split() for word in needle.split()):continue
   rows.append(dict(name=name,city=city,widget=True,mode=mode,index=item['index'],label=item['title'],category=item['category'],query=query))
  if not rows:return None
@@ -94,7 +95,7 @@ def open_widget(page,current,row,check):
    if not page.url.startswith(BASE+'/') or (page.url==current[0] and page.evaluate('performance.timeOrigin')==previous_document) or not check():continue
    text=norm(page.locator('body').inner_text(timeout=1200))
    name=norm(row['name'])
-   if (' '+name+' ') in (' '+text+' ') and (' '+norm(row['city'])+' ') in (' '+text+' ') and not page.locator('ul.ui-autocomplete:visible').count():
+   if (' '+name+' ') in (' '+text+' ') and (not row['city'] or (' '+norm(row['city'])+' ') in (' '+text+' ')) and not page.locator('ul.ui-autocomplete:visible').count():
     if row.get('mode') in ('phone','address'):
      from client_read import matches
      return matches(page,row['mode'],row['query'])
