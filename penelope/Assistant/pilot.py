@@ -208,7 +208,7 @@ class Bridge:
    # Trace de l'écran qui a mis Pénélope en échec, pour la réparer.
    try:self.pool.submit(self._capture).result()
    except Exception:pass
-   if action in ('prepareLookup','lookup','chooseClient','lastQuote','contactClient','showClient','clientSAV','followSAV','priceArticle','fillQuote'):raise Stop('Page Extrabat en cours de changement ou inaccessible. Vérifie Edge puis clique sur Reprendre.') from None
+   if action in ('prepareLookup','lookup','chooseClient','lastQuote','contactClient','showClient','clientSAV','followSAV','priceArticle','fillQuote','fillClient'):raise Stop('Page Extrabat en cours de changement ou inaccessible. Vérifie Edge puis clique sur Reprendre.') from None
    raise Stop('Interface non reconnue ou délai dépassé. Vérifiez les lignes dans Edge. Aucune répétition automatique.') from None
   if action=='select':
    with db:db.execute("update pilot_log set state='ligne relue' where id=?",(key,))
@@ -277,11 +277,11 @@ class Bridge:
   protected=getattr(self,'review_tab',None)
   if protected and not protected.is_closed() and action not in ('inspect','prepareLookup','lookup','chooseClient','contactClient','showClient','clientSAV','followSAV','priceArticle','lastQuote'):
    raise Stop('Le devis est ouvert pour relecture. La session dédiée est protégée.')
-  if action in ('lookup','prepareLookup','chooseClient','lastQuote','priceArticle','clientSAV','followSAV'):
+  if action in ('lookup','prepareLookup','chooseClient','lastQuote','priceArticle','clientSAV','followSAV','fillClient'):
    current=self._portal()
    if current and current.locator('#gcn_lignes:visible').count():raise Stop('Une pièce commerciale est ouverte. Termine sa relecture avant de changer de fiche.')
   if action not in ('chooseClient','inspect'):self.picker.clear()
-  if action in ('start','off','forget','lookup','prepareLookup','chooseClient'):self.picker.bound=None
+  if action in ('start','off','forget','lookup','prepareLookup','chooseClient','fillClient'):self.picker.bound=None
   if action=='prepareLookup':return self._prepare_lookup(x)
   if action=='forget':
    if not (self.keep and self.browser and self.browser.is_connected()) or x.get('confirmed') is not True:
@@ -375,17 +375,21 @@ class Bridge:
    if keep:return {'notice':('Observation uniquement. ' if readonly else 'Recette. ')+'Profil dédié ouvert. Si Extrabat le demande, connectez-vous dans Edge, puis cliquez sur Vérifier la page.'}
    if self.readonly:return {'notice':'Observation uniquement. Connectez-vous dans Edge puis utilisez Vérifier la page. Aucune saisie automatisée.'}
    return {'notice':'Connectez-vous directement dans Edge avec le compte dédié puis ouvrez le devis de test.'}
-  if action in ('lookup','chooseClient','inspect','lastQuote','contactClient','showClient','clientSAV','followSAV','priceArticle','fillQuote'):
+  if action in ('lookup','chooseClient','inspect','lastQuote','contactClient','showClient','clientSAV','followSAV','priceArticle','fillQuote','fillClient'):
    p=self._portal()
    if not p:raise Stop('Edge dédié est fermé. Ouvre-le dans Pilotage puis reprends la recherche.')
   else:
    if not self.browser or not self.browser.is_connected() or self.context.pages!=[self.page]:raise Stop('Garde une seule fenêtre de test dédiée.')
    p=self.page
-  if action in ('lookup','chooseClient','lastQuote','contactClient','showClient','clientSAV','followSAV','priceArticle','fillQuote'):
+  if action in ('lookup','chooseClient','lastQuote','contactClient','showClient','clientSAV','followSAV','priceArticle','fillQuote','fillClient'):
    self.pending=None
    lookup_account=getattr(self,'lookupIdentity',self.account) if self.readonly else self.account
    def check():
     return self._portal() is p and origin(p.url)==self.base and not p.locator('input[type=password]:visible').count() and dedicated(p,lookup_account)
+   if action=='fillClient':
+    import client_new
+    if lookup_account!='Pénélope – Agent IA Homeco' or self.base!=client_picker.BASE or x.get('confirmed') is not True:raise Stop('Compte dédié Pénélope et confirmation obligatoires.')
+    return client_new.fill(p,x.get('client'),check)
    if action=='fillQuote':
     from draft_fill import fill
     if lookup_account!='Pénélope – Agent IA Homeco' or self.base!=client_picker.BASE:raise Stop('Compte dédié Pénélope obligatoire.')

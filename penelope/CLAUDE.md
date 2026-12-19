@@ -32,6 +32,13 @@ Simulation complète : python -X utf8 Assistant\test_simulation_edge.py (vraie p
 - Les essais réels se font sur le client fictif « Franck Daniel Test ».
 - La pastille affiche le nombre de devis préparés dans le mois.
 
+### Version 11.2 (premiers écrans réels, captures du 19/12/2026)
+- Vérifié sur le vrai MyExtrabat : ouverture du portail, recherche client, recherche d'articles avec prix TTC, structure du devis (`#gcn_lignes`, 12 cellules, `td[name=qte]`).
+- `client_new.py` : remplit « Création de fiche client » (`/clients/ajouter`, `#add-customer-form form[name=identite]`, champs `#f_contact_nom`, `#f_contact_prenom`, `#f_contact_email`, `#f_contact_adresse`, `#cp`, `#f_contact_ville`, listes « chosen » `#client_civilite` et `#f_contact_statut`). Particuliers seulement. Ne clique jamais sur « Créer la fiche » : c'est le bureau qui le fait.
+- Non résolu : le remplissage d'un devis a échoué une fois sur le vrai site, cause inconnue (probablement la liste de suggestions du champ Article d'une ligne, différente de celle supposée). Une capture est maintenant prise à chaque échec de `draft_fill`.
+- Un devis dont la saisie a échoué peut être retenté après 10 minutes (24 h si elle a réussi).
+- La fiche 4144534 « M. DANIEL Franck » sert aux essais mais porte de vraies affaires : ne rien y valider.
+
 ## Version 10
 
 Pénélope passe par l’API officielle Extrabat au lieu de piloter Edge, dès que l’accès API est enregistré et qu’un fournisseur IA est connecté. Sinon, le fonctionnement de la version 9 reste en place.

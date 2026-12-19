@@ -60,6 +60,15 @@ def portal(url):
  if m:
   first,last,city,*_,date,ref=FICHES[m[1]]
   return f'<h1>Devis {ref} du {date}</h1><p>{first} {last} · {city}</p>{FINDBAR}'
+ if url.endswith('/clients/ajouter'):  # mêmes identifiants que le vrai formulaire (capture du 19/12/2026)
+  return """<h1>Création de fiche client</h1>"""+FINDBAR+"""<div id="add-customer-form"><form name="identite" onsubmit="window.bad=true;return false">
+<button type="button" class="expand-btn expand-all" onclick="document.getElementById('more').hidden=false;this.classList.add('disabled')">Tout déplier</button>
+<select id="client_civilite" style="display:none"><option data-pro="0" value="1" selected> . </option><option data-pro="0" value="2">M.</option><option data-pro="0" value="3">
+ Mme </option><option data-pro="1" value="4">SARL</option></select>
+<input id="f_contact_nom" placeholder="Nom de famille"><input id="f_contact_prenom" placeholder="Prénom">
+<select id="f_contact_statut" style="display:none"><option value="1" selected>Prospect PART</option><option value="2">Client PART</option></select>
+<div id="more" hidden><input id="f_contact_email" placeholder="Email"><input placeholder="Domicile"><input placeholder="Mobile 1"><textarea id="f_contact_adresse" placeholder="Adresse"></textarea>
+<input id="cp" placeholder="Code postal"><input id="f_contact_ville" placeholder="Commune"></div><button type="submit">Créer la fiche</button></form></div>"""
  return '<h1>Accueil</h1>'+FINDBAR
 
 # Modèle scripté : pour chaque message du bureau, la suite d'appels d'outils qu'un bon modèle ferait.
@@ -73,6 +82,8 @@ def code(rs,word):return next(x['code'] for r in rs if isinstance(r,list) for x 
 def number(rs,name):return next(c['numero'] for r in rs if isinstance(r,dict) for c in r.get('choix',[]) if name in c['nom'])
 SCRIPT={
  'Cherche le client Inconnu':[lambda rs:('chercher_client',{'terme':'Inconnu'}),lambda rs:rs[-1]['resultat']],
+ 'Crée la fiche de Mme Zoé Durand, 3 rue des Lilas 37000 Tours, 06 11 22 33 44':[lambda rs:('chercher_client',{'terme':'Durand'}),
+   lambda rs:('creer_client',{'civilite':'Mme','nom':'Durand','prenom':'Zoé','adresse':'3 rue des Lilas','code_postal':'37000','ville':'Tours','telephone':'0611223344'})],
  'Ouvre le dernier devis d’Alice Martin':[lambda rs:('chercher_client',{'terme':'Alice Martin'}),lambda rs:('ouvrir_client',{'numero':number(rs,'Alice')}),
    lambda rs:('dernier_devis',{}),lambda rs:rs[-1]['resultat']],
  'Fais un devis pour Martin avec un ballon 200 litres et une heure de main d’œuvre':[lambda rs:('chercher_client',{'terme':'Martin'}),
@@ -135,14 +146,22 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
    transcript.append(('Bureau',q));transcript.append(('Pénélope',text))
    return text
   say('Cherche le client Inconnu','Aucun client trouvé')
+  edge=edge_pages[0]
+  do=lambda fn:a.driver.pool.submit(fn).result()
+  t=say('Crée la fiche de Mme Zoé Durand, 3 rue des Lilas 37000 Tours, 06 11 22 33 44','Remplir une fiche client dans Edge')
+  assert 'Nom : Durand' in t and 'Téléphone : 06 11 22 33 44' in t
+  assert not do(lambda:edge.locator('#f_contact_nom').count()), 'rien dans Edge avant le clic'
+  p.get_by_role('button',name='Remplir dans Edge').click()
+  p.get_by_text('clique toi-même sur « Créer la fiche »',exact=False).last.wait_for()
+  transcript.append(('Bureau','[clic sur Remplir dans Edge]'));transcript.append(('Pénélope','Formulaire rempli dans Edge, à relire.'))
+  form=do(lambda:edge.evaluate("[...document.querySelectorAll('#add-customer-form input,#add-customer-form textarea,#add-customer-form select')].map(e=>e.value).join('|')+'|'+!!window.bad"))
+  assert form=='3|Durand|Zoé|1|||06 11 22 33 44|3 rue des Lilas|37000|Tours|false',form
   t=say('Ouvre le dernier devis d’Alice Martin','Dernier devis ouvert')
   assert 'DE-0388' in t and edge_agent.driver.picker.bound is None
   t=say('Fais un devis pour Martin avec un ballon 200 litres et une heure de main d’œuvre','Lequel ?')
   assert 'Martin Luc' in t or 'Luc Martin' in t
   t=say('Luc, et donne-moi aussi ses coordonnées','Remplir un devis dans Edge')
   assert '1056,00 € TTC' in t and '60,00 € TTC' in t and 'Total prévu : 1116,00 € TTC' in t
-  edge=edge_pages[0]
-  do=lambda fn:a.driver.pool.submit(fn).result()
   assert not do(lambda:edge.locator('#gcn_lignes').count()), 'rien dans Edge avant le clic'
   p.get_by_role('button',name='Remplir dans Edge').click()
   p.get_by_text('Rempli dans Edge ·',exact=False).wait_for()
@@ -152,7 +171,7 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
   assert do(lambda:edge.evaluate('!!window.bad'))==False, 'aucun clic sur Valider, Envoyer ni Ajouter un contact'
   assert do(lambda:edge.locator('#ttc').inner_text())=='1116.00'
   journal=list(a.db.execute('select kind,client from actions'))
-  assert journal==[('Extrabat · remplir_devis','Luc Martin · Amboise')],journal
+  assert journal==[('Extrabat · creer_client','Durand'),('Extrabat · remplir_devis','Luc Martin · Amboise')],journal
   t=say('Ouvre son dernier devis','pièce commerciale est ouverte')
   # Capture : la page du brouillon est copiée sans script, la fiche reste liée.
   shot=pilot.Path(a.driver.run(dict(action='capture'),None,None)['file'])
@@ -160,7 +179,7 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
   shot.unlink();shot.with_suffix('.png').unlink(missing_ok=True)
   assert 'gcn_lignes' in html and '<script' not in html.lower() and a.driver.picker.bound
   print('\n'.join(f'{who} : {text}' for who,text in transcript))
-  print('\nOK simulation Edge : client introuvable, homonymes, dernier devis, coordonnées, articles, devis rempli après le clic, rien validé, journal, garde du brouillon ouvert')
+  print('\nOK simulation Edge : client introuvable, fiche client remplie sans la créer, homonymes, dernier devis, coordonnées, articles, devis rempli après le clic, rien validé, journal, garde du brouillon ouvert')
  finally:
   p.screenshot(path=os.path.join(tempfile.gettempdir(),'simulation-penelope.png'))
   a.driver.filling_page=None  # le pilote refuse de fermer Edge sur un brouillon ouvert : c'est voulu, on lève la garde pour finir le test

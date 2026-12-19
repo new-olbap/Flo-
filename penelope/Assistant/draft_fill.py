@@ -45,7 +45,8 @@ def reserve(key,dbfile):
   db.execute('create table if not exists attempts (id text primary key, at integer, status text)')
   db.execute('begin immediate')
   last=db.execute('select at,status from attempts where id=?',(key,)).fetchone()
-  require(not last or (last[1]=='relu' and time.time()-last[0]>86400),'Ce devis a déjà été tenté. Vérifie la fiche dans Extrabat avant toute nouvelle saisie.')
+  # Réussie : 24 h avant de refaire le même devis. Échouée : rien n'a été validé, nouvel essai possible après 10 minutes.
+  require(not last or time.time()-last[0]>(86400 if last[1]=='relu' else 600),'Ce devis a déjà été tenté. Vérifie la fiche dans Extrabat avant toute nouvelle saisie.')
   db.execute('insert or replace into attempts values(?,?,?)',(key,int(time.time()),'à vérifier'))
 
 def inspect_rows(page):
@@ -129,4 +130,7 @@ def fill(driver,page,x,check,dbfile=None):
   return dict(filled=True,totals=totals,notice='Devis rempli et relu dans Edge. Vérifie le site, les unités et la TVA. Aucun clic sur Valider, Enregistrer ou Envoyer.')
  except Exception as exc:
   detail=str(exc) if isinstance(exc,Stop) else 'Vérification incomplète.'
+  # Trace de l'écran au moment de l'échec, pour adapter Pénélope.
+  try:driver._capture()
+  except Exception:pass
   return dict(partial=True,notice=detail+' Contrôle le formulaire dans Edge. Ne relance pas la saisie. Extrabat peut avoir conservé un brouillon.')
