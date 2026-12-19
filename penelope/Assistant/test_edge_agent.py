@@ -84,4 +84,5 @@ with patch.object(edge_agent.time,'sleep'):
  d.login=False;d.waits=1
  assert 'N’invente' in edge_agent.chercher_client({'terme':'Inconnu'})['consigne']
 assert 'C:/Captures/x.html' in edge_agent.capturer_page({})['resultat']
+assert 'C:/Captures/x.html' in edge_agent.ask('Capture la page')['text']  # aucun appel à l'IA
 print('OK agent Edge : recherche, homonymes, articles, devis confirmé une fois, erreurs rendues au modèle')
