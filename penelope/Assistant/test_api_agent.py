@@ -5,46 +5,66 @@ import api_agent,cloud,extrabat
 h=extrabat.headers('cle','secret')
 assert h['X-EXTRABAT-SECURITY']==hashlib.sha256(b'clesecret').hexdigest() and h['X-EXTRABAT-API-KEY']=='cle'
 
-def tool(name,args,i='c1'):return {'role':'assistant','content':None,'tool_calls':[{'id':i,'type':'function','function':{'name':name,'arguments':json.dumps(args)}}]}
+# Faux Extrabat au format de la doc 5.0.1, données fictives.
+ARTICLES=[{'id':11,'code':'BAL200','libelle':'Ballon eau chaude 200 L','prix':'100.00','tauxTva':{'id':1,'taux':'20'},'tenueStock':True},
+ {'id':12,'code':'MO','libelle':'Main-d’œuvre (heure)','prix':'45.50','tauxTva':{'id':2,'taux':'10'}}]
 calls=[]
-def fake_extrabat(method,path,query=None,body=None):
+def fake(method,path,query=None,body=None):
  calls.append((method,path,query,body))
- return [{'id':'42','nom':'Martin'}]
-routes={'chercher_client':('GET','/clients'),'fiche_client':('GET','/clients/{client_id}'),'creer_devis':('POST','/clients/{client_id}/devis')}
+ if path=='/v1/articles':return ARTICLES if query['page']==1 else []
+ if path=='/v2/clients':return [{'id':42,'nom':'Martin','prenom':'Alice'}]
+ if path=='/v3/client/42':return {'id':42,'nom':'Martin','prenom':'Alice','adresses':[{'description':'8 rue des Tilleuls','codePostal':'37000','ville':'Tours'}]}
+ if path=='/v3/profile':return {'user':{'defaultShopId':7}}
+ if path=='/v1/parametres/civilites':return [{'id':1,'libelle':'M.'},{'id':2,'libelle':'Mme'}]
+ if path=='/v1/pieces':return [{'id':5,'code':'D5','titre':'Entretien','totalHT':150,'statutDevis':{'libelle':'Envoyé'},'lignes':['…']}]
+ if path=='/v1/parametres/client-statuts':return [{'id':3,'libelle':'Prospect'}]
+ if path=='/v1/parametres/origines-contact':return [{'id':4,'libelle':'Téléphone'}]
+ if path.startswith('/v1/parametres/type-'):return [{'id':5,'libelle':'Principal'}]
+ if method=='POST':return {'id':99,'code':'DE-099'}
+ raise AssertionError(path)
+def tool(name,args,i='c1'):return {'role':'assistant','content':None,'tool_calls':[{'id':i,'type':'function','function':{'name':name,'arguments':json.dumps(args)}}]}
+def model(*replies):
+ it,seen=iter(replies),[]
+ return seen,patch.object(cloud,'converse',side_effect=lambda m,t:(seen.append(list(m)),next(it))[1])
 
-with patch.dict(api_agent.ROUTES,routes),patch.object(extrabat,'call',side_effect=fake_extrabat):
- # Lecture : l'outil est exécuté et son résultat renvoyé au modèle.
- replies=iter([tool('chercher_client',{'terme':'Martin'}),{'role':'assistant','content':'Un client : Martin (42).'}])
- seen=[]
- with patch.object(cloud,'converse',side_effect=lambda m,t:(seen.append(list(m)),next(replies))[1]):
-  r=api_agent.ask('Cherche Martin',[['avant','réponse'],'pas une paire'])
- assert r=={'text':'Un client : Martin (42).'}
- assert calls==[('GET','/clients',{'terme':'Martin'},None)]
+with patch.object(extrabat,'call',side_effect=fake):
+ # Lecture : outil exécuté, résultat renvoyé au modèle, historique transmis.
+ seen,p=model(tool('chercher_client',{'terme':'Martin'}),{'role':'assistant','content':'Alice Martin (42).'})
+ with p:r=api_agent.ask('Cherche Martin',[['avant','réponse'],'pas une paire'])
+ assert r=={'text':'Alice Martin (42).'}
+ assert calls[-1]==('GET','/v2/clients',{'q':'Martin','include':'telephone,adresse','nbitem':10},None)
  assert seen[0][1]=={'role':'user','content':'avant'} and len(seen[0])==4
  assert seen[1][-1]['role']=='tool' and '42' in seen[1][-1]['content']
+ assert api_agent.devis_client({'client_id':42})==[{'id':5,'code':'D5','date':None,'titre':'Entretien','totalHT':150,'totalTTC':None,'statut':'Envoyé'}]
+ assert [x['article_id'] for x in api_agent.chercher_article({'terme':'ballon 200'})]==[11]
 
- # Écriture : rien n'est envoyé avant la confirmation, et la confirmation ne sert qu'une fois.
+ # Devis : montants calculés ligne par ligne, rien envoyé avant le clic, clic à usage unique.
  calls.clear()
- args={'client_id':'42','titre':'Ballon 200 L','lignes':[{'designation':'Ballon','quantite':1}]}
- with patch.object(cloud,'converse',return_value=tool('creer_devis',args)):
-  r=api_agent.ask('Fais un devis')
- assert r['confirm'] and 'Ballon 200 L' in r['text'] and calls==[]
+ seen,p=model(tool('creer_devis',{'client_id':42,'titre':'Ballon 200 L','lignes':[{'article_id':11,'quantite':2},{'article_id':12,'quantite':1}]}))
+ with p:r=api_agent.ask('Fais le devis')
+ assert r['confirm'] and not [c for c in calls if c[0]=='POST']
+ assert 'Total : 245.50 € HT · 44.55 € TVA · 290.05 € TTC' in r['text'] and 'Alice Martin (42) · 8 rue des Tilleuls 37000 Tours' in r['text']
  out,done=api_agent.confirm(r['confirm'])
- assert out['done'] and done==('creer_devis',args)
- assert calls==[('POST','/clients/42/devis',None,{'titre':'Ballon 200 L','lignes':[{'designation':'Ballon','quantite':1}]})]
- out,done=api_agent.confirm(r['confirm'])
- assert done is None and len(calls)==1
- assert api_agent.confirm(None)[1] is None
+ assert out['done'] and 'DE-099' in out['text'] and done[0]=='creer_devis'
+ method,path,_,body=calls[-1]
+ assert (method,path)==('POST','/v1/client/42/devis') and body['extrabatFrsId']=='7' and body['client']==42
+ assert (body['totalHT'],body['totalTVA'],body['totalTTC'])==(245.5,44.55,290.05)
+ assert [(l['article'],l['quantite'],l['totalHt'],l['totalTva']) for l in body['lignes']]==[(11,2.0,200.0,40.0),(12,1.0,45.5,4.55)]
+ assert api_agent.confirm(r['confirm'])[1] is None and len([c for c in calls if c[0]=='POST'])==1
 
- # Identifiant piégé : encodé dans le chemin.
- calls.clear()
- api_agent.execute('fiche_client',{'client_id':'../admin'})
- assert calls[0][1]=='/clients/..%2Fadmin'
-
-# Route non reliée ou outil inventé : erreur rendue au modèle, pas de plantage.
-replies=iter([tool('creer_client_x',{}),tool('chercher_article',{'terme':'ballon'},'c2'),{'role':'assistant','content':'Catalogue indisponible.'}])
-seen=[]
-with patch.object(cloud,'converse',side_effect=lambda m,t:(seen.append(list(m)),next(replies))[1]):
- assert api_agent.ask('Prix du ballon ?')['text']=='Catalogue indisponible.'
-assert 'pas encore reliée' in seen[1][-1]['content'] and 'pas encore reliée' in seen[2][-1]['content']
-print('OK agent API : lecture, confirmation unique, chemin encodé, route manquante')
+ # Article hors catalogue, libellé inconnu, identifiant piégé : erreur rendue au modèle, aucune attente de clic.
+ errors=[]
+ for bad in [tool('creer_devis',{'client_id':42,'titre':'X','lignes':[{'article_id':404,'quantite':1}]}),
+   tool('creer_client',{'civilite':'Docteur','nom':'Petit','adresse':'3 rue Haute','code_postal':'37000','ville':'Tours','statut':'Client','origine':'Site'}),
+   tool('fiche_client',{'client_id':'../admin'}),tool('outil_invente',{})]:
+  seen,p=model(bad,{'role':'assistant','content':'Je vérifie.'})
+  with p:r=api_agent.ask('test')
+  errors.append(seen[1][-1]['content'])
+  assert 'confirm' not in r and 'erreur' in errors[-1],errors[-1]
+ assert 'Libellés possibles : M., Mme' in errors[1] and not [c for c in calls if c[1]=='/v1/client']
+with patch.object(extrabat,'call',side_effect=fake):
+ request,recap=api_agent.creer_client({'civilite':'mme','nom':'Petit','prenom':'Éva','adresse':'3 rue Haute','code_postal':'37000','ville':'Tours','telephone':'06 12 34 56 78','statut':'prospect','origine':'telephone','email':''})
+ assert request==('POST','/v1/client',{'forbidden_duplicate':'true'},{'civilite':2,'status':3,'origine':4,'nom':'Petit','prenom':'Éva','email':'',
+  'adresses':[{'description':'3 rue Haute','codePostal':'37000','ville':'Tours','typeId':5}],'telephones':[{'number':'0612345678','typeId':5,'ordre':1}]})
+ assert 'mme Éva Petit' in recap and '06 12 34 56 78' in recap
+print('OK agent API : recherche, fiche client, devis calculé, confirmation unique, erreurs rendues au modèle')

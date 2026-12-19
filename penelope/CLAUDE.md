@@ -23,7 +23,9 @@ Pénélope passe par l’API officielle Extrabat au lieu de piloter Edge, dès q
 - Assistant/api_agent.py laisse le modèle choisir les outils : chercher_client, fiche_client, devis_client, chercher_article, creer_client, creer_devis. Les lectures s’exécutent directement. Une création affiche un récapitulatif et attend le bouton « Confirmer dans Extrabat ». Le jeton est à usage unique et expire au bout de 10 minutes. Chaque création est inscrite au journal.
 - cloud.converse réutilise OpenAI, DeepSeek ou Gemini avec les outils. Le modèle Qwen local ne sert pas à l’agent.
 
-Reste à faire : recopier les routes dans api_agent.ROUTES depuis https://api.extrabat.com/documentation, qui demande une connexion, puis adapter les noms de champs au schéma Extrabat. Une route vide renvoie « pas encore reliée ». Il n’existe pas de bac à sable Extrabat : demander un magasin de test à api@extrabat.com avant d’activer creer_client et creer_devis.
+Routes branchées d’après la doc Extrabat API 5.0.1 : GET /v2/clients?q=, GET /v3/client/{id}, GET /v1/pieces?types=devis, GET /v1/articles (pas de recherche côté API, le catalogue est lu par pages de 100 et gardé 6 h), POST /v1/client?forbidden_duplicate=true, POST /v1/client/{id}/devis. Les montants du devis sont calculés par Pénélope, comme l’exige Extrabat. Limites API : 25 appels par seconde, 10 000 par jour.
+
+À confirmer au premier essai, sur un client test créé pour l’occasion : type 1 = devis, code vide = numérotation Extrabat, statut du devis créé (brouillon attendu), champs de ligne envoyés par défaut. Il n’existe pas de bac à sable Extrabat. Les lignes libres hors catalogue ne sont pas gérées : la main-d’œuvre doit exister comme article. Le compte Pénélope a tous les droits dans Extrabat, à réduire avant la mise en service.
 
 Test : python -X utf8 Assistant\test_api_agent.py
 
