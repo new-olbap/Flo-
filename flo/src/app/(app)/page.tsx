@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BellRing, CalendarCheck, CircleCheck, FileSignature, Inbox, Receipt } from "lucide-react";
+import { ArrowRight, BellRing, CalendarCheck, CircleCheck, FileSignature, Inbox, PhoneCall, Receipt } from "lucide-react";
 import Card from "@/components/Card";
 import { secondaryBtn } from "@/components/ui";
 import { addDays, fmt, nowTimeIn, todayIn } from "@/lib/dates";
@@ -48,12 +48,21 @@ export default async function Dashboard() {
   const duJour = all.filter((a) => a.day === today);
   // fin < début = le rendez-vous se termine après minuit
   const upcoming = all.filter((a) => a.day > today || (a.day === today && (a.end_time > now || a.end_time < a.start_time))).slice(0, 6);
+  // Rendez-vous confirmés d'aujourd'hui dont le rappel SMS de la veille n'est pas parti (échec d'envoi, panne) : le bureau appelle.
+  // Seulement ceux qui existaient déjà au passage du rappel (la veille à 16 h UTC, vercel.json).
+  const aVenir = duJour.filter((a) => a.status === "confirmed" && a.start_time > now);
+  const { data: sansRappel } = aVenir.length ? await sb.from("appointments").select("id, customers!inner(phone), organizations!inner(sms_reminders)")
+    .in("id", aVenir.map((a) => a.id)).is("reminder_sent_at", null).lt("created_at", `${addDays(today, -1)}T16:00:00Z`)
+    .not("customers.phone", "is", null).eq("organizations.sms_reminders", true) : { data: [] };
+  const nonPrevenus = new Set((sansRappel ?? []).map((r) => r.id as string));
   type Q = { id: string; number: number; title: string; signed_at: string | null; created_at: string; customer: Nom };
   const { aPlanifier, aFacturer } = suiteDevis((signes ?? []) as unknown as Q[], (passages ?? []) as { id: string; quote_id: string; ends_at: string }[],
     new Set((factures ?? []).map((f) => f.quote_id as string)));
   const nbRelances = aFaire(sections);
 
   const groupes: Groupe[] = [
+    ...(nonPrevenus.size ? [{ titre: "Clients à appeler : rappel SMS non parti", icon: <PhoneCall size={18} aria-hidden />, vide: "", tout: "/agenda",
+      items: aVenir.filter((a) => nonPrevenus.has(a.id)).map((a) => ({ href: `/agenda/${a.id}`, label: a.customer_name ?? "Client", detail: `Aujourd’hui à ${a.start_time} · n’a pas reçu de rappel` })) }] : []),
     { titre: "Demandes à traiter", icon: <Inbox size={18} aria-hidden />, vide: "Aucune nouvelle demande.", tout: "/demandes",
       items: ((demandes ?? []) as unknown as { id: string; created_at: string; kind: string | null; customer: Nom }[]).map((r) => ({
         href: "/demandes", label: nom(r.customer), detail: `${r.kind === "sav" ? "SAV" : r.kind === "entretien" ? "Entretien" : "Demande"} · reçue le ${jour(r.created_at)}` })) },

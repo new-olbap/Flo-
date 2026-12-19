@@ -99,6 +99,12 @@ La session du visiteur est marquée « visite » : la base refuse alors tout ajo
 
 shortcut: un visiteur très technique peut encore changer le mot de passe du compte de démo par l'API d'authentification de Supabase (hors de la base). Si `/demo` affiche « La démo n'est pas disponible », remettre le mot de passe dans Supabase > Authentication > Users.
 
+## Pannes visibles (aucune migration)
+
+- Une lecture de la base qui échoue affiche « Impossible de charger cette page » (`src/app/error.tsx`) au lieu d'une liste vide. Conséquence : une migration oubliée se voit tout de suite, sur la page concernée.
+- Le rappel SMS de la veille est retenté deux heures plus tard (`vercel.json`). S'il n'est toujours pas parti, l'accueil affiche le lendemain « Clients à appeler : rappel SMS non parti ».
+- Chaque envoi est noté aussitôt : un traitement coupé en route ne renvoie rien en double.
+
 ## Rendez-vous : SMS au client, rappel la veille, point du matin (migration 0014)
 
 - **WhatsApp** : bouton « Répondre sur WhatsApp » à côté de l'e-mail et du SMS (Demandes, Relances), et sur la fiche d'un rendez-vous. Le message part du téléphone de l'artisan.
