@@ -85,4 +85,5 @@ with patch.object(edge_agent.time,'sleep'):
  assert 'N’invente' in edge_agent.chercher_client({'terme':'Inconnu'})['consigne']
 assert 'C:/Captures/x.html' in edge_agent.capturer_page({})['resultat']
 for q in ('Capture la page','prends une capture','fais une photo de l’écran'):assert 'C:/Captures/x.html' in edge_agent.ask(q,[['capture la page','ancien chemin']])['text']  # aucun appel à l'IA
+d.waits=1;assert 'ouvert' in edge_agent.READS['ouvrir_extrabat']({})['resultat'] and d.calls[-1]['action']=='prepareLookup'
 print('OK agent Edge : recherche, homonymes, articles, devis confirmé une fois, erreurs rendues au modèle')

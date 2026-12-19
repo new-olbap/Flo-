@@ -122,6 +122,7 @@ def execute(request,recap):
  return {'text':r.get('notice') or 'Saisie non confirmée. Vérifie Edge.','done':True},bool(r.get('partial'))
 
 READS={'chercher_client':chercher_client,'ouvrir_client':ouvrir_client,'coordonnees_client':lire('contactClient'),
+ 'ouvrir_extrabat':lambda a:(ensure(),{'resultat':'Extrabat est ouvert sur le compte de Pénélope.'})[1],
  'dernier_devis':dernier_devis,'chercher_article':chercher_article,'capturer_page':capturer_page}
 WRITES={'remplir_devis':remplir_devis}
 TOOLS=[
@@ -130,6 +131,7 @@ TOOLS=[
  fn('coordonnees_client','Lit téléphones, e-mails et adresses de la fiche ouverte.',{},[]),
  fn('dernier_devis','Ouvre dans Edge le dernier devis de la fiche ouverte et donne sa référence et sa date.',{},[]),
  fn('chercher_article','Cherche un article dans le catalogue Extrabat pour la fiche ouverte. Un ou deux mots clés (ex. « ballon », « radiateur », « main »). Seule source de prix autorisée, prix TTC.',{'terme':S},['terme']),
+ fn('ouvrir_extrabat','Ouvre la fenêtre Extrabat de Pénélope (Edge) quand le bureau demande d’ouvrir Extrabat, sans chercher de client.',{},[]),
  fn('capturer_page','Enregistre sur ce PC une copie de la page affichée dans Edge, quand le bureau dit « capture la page ». Sert à adapter Pénélope aux écrans d’Extrabat.',{},[]),
  fn('remplir_devis','Prépare le remplissage d’un devis brouillon dans Edge pour la fiche ouverte. Fait seulement après confirmation humaine, jamais validé ni envoyé. Chaque ligne est un code renvoyé par chercher_article.',
   {'lignes':{'type':'array','items':{'type':'object','properties':{'code':S,'quantite':{'type':'number'}},'required':['code','quantite'],'additionalProperties':False}}},['lignes']),
