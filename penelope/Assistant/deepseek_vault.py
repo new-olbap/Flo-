@@ -23,19 +23,19 @@ if os.name=='nt':
  api.CredFree.argtypes=[c.c_void_p]
  api.CredFree.restype=None
 
-def save(value):
+def save(value,target=None):
  if os.name!='nt' or not value or len(value)>1200:raise OSError()
  data=c.create_string_buffer(value.encode('utf-16le'))
  try:
-  item=Credential(Type=_GENERIC,TargetName=_TARGET,UserName='Penelope.DeepSeek',
+  item=Credential(Type=_GENERIC,TargetName=target or _TARGET,UserName='Penelope.DeepSeek',
    Persist=_LOCAL_MACHINE,CredentialBlob=c.addressof(data),CredentialBlobSize=c.sizeof(data)-1)
   if not api.CredWriteW(c.byref(item),0):raise OSError()
  finally:c.memset(data,0,c.sizeof(data))
 
-def read():
+def read(target=None):
  if os.name!='nt':return None
  ptr=Ptr()
- if not api.CredReadW(_TARGET,_GENERIC,0,c.byref(ptr)):
+ if not api.CredReadW(target or _TARGET,_GENERIC,0,c.byref(ptr)):
   if c.get_last_error()==_NOT_FOUND:return None
   raise OSError()
  try:
@@ -44,5 +44,5 @@ def read():
   return c.string_at(item.CredentialBlob,item.CredentialBlobSize).decode('utf-16le')
  finally:api.CredFree(ptr)
 
-def forget():
- if os.name=='nt' and not api.CredDeleteW(_TARGET,_GENERIC,0) and c.get_last_error()!=_NOT_FOUND:raise OSError()
+def forget(target=None):
+ if os.name=='nt' and not api.CredDeleteW(target or _TARGET,_GENERIC,0) and c.get_last_error()!=_NOT_FOUND:raise OSError()

@@ -32,6 +32,18 @@ Les modèles sont Qwen2.5 1.5B Instruct GGUF, Whisper base au format CTranslate2
 
 Le mode --test évite la restauration de la clé au démarrage. Il ne désactive pas tous les accès. Utilise des données fictives et laisse les connecteurs désactivés. Pour le lancement habituel, retire --test. Le serveur local n’est pas destiné à être exposé au réseau. Une copie lancée sur le même compte Windows peut retrouver les identifiants locaux existants. N’exécute qu’une copie de confiance.
 
+## Accès API Extrabat (version 10)
+
+1. Demande un accès partenaire (third party) à api@extrabat.com. Extrabat fournit un client_id et un client_secret.
+2. Un administrateur crée l’utilisateur Pénélope dans Extrabat, puis ajoute une clé dans Paramètres → Magasin → Utilisateurs → Clés d’authentification, avec ce client_id.
+3. Enregistre les deux secrets sur le poste, sans les taper ailleurs :
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 Assistant\extrabat.py --enregistrer
+~~~
+
+Pour retirer l’accès : `Assistant\extrabat.py --oublier`.
+
 ## Vérifications
 
 ~~~powershell
@@ -39,6 +51,7 @@ Le mode --test évite la restauration de la clé au démarrage. Il ne désactive
 .\.venv\Scripts\python.exe -X utf8 Assistant\test_widget.py
 .\.venv\Scripts\python.exe -X utf8 Assistant\test_outlook.py
 node tests.cjs
+.\.venv\Scripts\python.exe -X utf8 Assistant\test_api_agent.py
 ~~~
 
 Les tests Node concernent les modules de démonstration. La restauration intégrale sur un PC neuf reste à vérifier. L’archive exclut les bibliothèques installées, les modèles, les sessions Edge, les conversations, les identifiants, les bases locales et les scripts de diagnostic sur les dossiers réels. Elle contient les coordonnées publiques de l’entreprise et les exemples fictifs du prototype.

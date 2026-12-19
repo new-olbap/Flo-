@@ -444,6 +444,11 @@ function render(){
  if(r.mail){const a=document.createElement('a');a.href='/mail'+(r.thread?'#'+r.thread:'');a.target='_blank';a.rel='noopener';a.textContent='Voir le fil ↗';answer.append('\n\n',a)}
  if(r.quote||r.pick||r.choices||r.target)displayQuote(answer,r)
  if(r.savSites&&!r.saved)showSav(answer,r)
+ if(r.confirm&&!r.saved){
+ const b=document.createElement('button');b.className='go';b.textContent='Confirmer dans Extrabat'
+ b.onclick=()=>run('confirm',{token:r.confirm},r.id)
+ answer.append('\n\n',b)
+ }
  if(r.kind&&!r.saved){
  const c=document.createElement('input'),t=document.createElement('textarea'),b=document.createElement('button')
  c.value=r.client;c.placeholder='Nom complet';c.readOnly=r.kind!=='Fiche client';t.value=r.body;t.readOnly=r.kind==='Projet de facture'
@@ -970,7 +975,7 @@ async function requestLatest(raw,button=false){
 }
 async function run(path,data,source){
  if(busy||filling)return
- if(path==='ask'){
+ if(path==='ask'&&!viaApi()){
   const dictated=!!previousText
   clearClip()
   const historyQuery=tidy(data.q)
@@ -1008,14 +1013,14 @@ async function run(path,data,source){
  if(path==='ask'&&!offline&&/devis/i.test(data.q)&&/demonstration|exercice|montre.moi.*rempl|devis fictif dans edge/i.test(tidy(data.q))){
   $('bridge').showModal();$('demoEdge').click();return
  }
- if(path==='ask'&&!offline&&/devis/i.test(data.q)&&/fais|faire|prepare|cree|etabli|genere/i.test(tidy(data.q))&&(outlookSource||/dans extrabat|outlook/i.test(data.q))){
+ if(path==='ask'&&!viaApi()&&!offline&&/devis/i.test(data.q)&&/fais|faire|prepare|cree|etabli|genere/i.test(tidy(data.q))&&(outlookSource||/dans extrabat|outlook/i.test(data.q))){
   if(outlookSource&&!/ce client|cette cliente|ce mail|cette demande/.test(tidy(data.q))){out.textContent='Pour utiliser le mail Outlook sélectionné, précisez « Fais-moi un devis pour ce client ». Sinon, coupez Outlook avant de revenir aux dossiers fictifs.';return}
   q.value='';resize();prepareLive();return
  }
  busy=true;$('go').disabled=mic.disabled=true
  let thread=load(active),id=active
  if(path!=='voice'){
- const question=path==='ask'?data.q:path==='attachment'?'Fichier · '+data.name+(q.value.trim()?' · '+q.value.trim():''):path==='csv'?'Analyser les SAV · '+(data.name||'CSV'):'Validation en simulation · '+data.kind
+ const question=path==='ask'?data.q:path==='attachment'?'Fichier · '+data.name+(q.value.trim()?' · '+q.value.trim():''):path==='csv'?'Analyser les SAV · '+(data.name||'CSV'):path==='confirm'?'Confirmation dans Extrabat':'Validation en simulation · '+data.kind
  if(!thread){id=active=crypto.randomUUID();thread={id,title:question.replace(/\s+/g,' ').slice(0,90),turns:[]}}
  const pending={id:crypto.randomUUID(),question,text:'Traitement interrompu. Vérifiez le journal avant de recommencer.'}
  thread.turns.push(pending);thread.updated=Date.now()
@@ -1025,7 +1030,7 @@ async function run(path,data,source){
  }
  out.textContent=path==='voice'?'Transcription locale…':''
  try{
- let r=path==='attachment'?await localAttachment(data):path==='ask'?quoteIntent(data.q,thread):null
+ let r=path==='attachment'?await localAttachment(data):path==='ask'&&!viaApi()?quoteIntent(data.q,thread):null
  if(!r){
  if(offline)r={text:'Aperçu hors connexion. Pour tester un devis, sélectionnez « Créer un devis ». Pour les autres fonctions, ouvrez le raccourci Pénélope sur le Bureau.'}
  else{
@@ -1041,7 +1046,7 @@ async function run(path,data,source){
  if(!current?.quote?.order)r.text='Vérifiez les fournitures et quantités dans le devis. Commande non préparée.'
 }
  Object.assign(turn,r)
- if(source&&/^(Enregistrement simulé vérifié|Déjà enregistré)/.test(r.text))thread.turns.find(t=>t.id===source).saved=true
+ if(source&&(path==='confirm'||/^(Enregistrement simulé vérifié|Déjà enregistré)/.test(r.text)))thread.turns.find(t=>t.id===source).saved=true
  if(!r.quote&&!r.savSites&&path==='ask' && /sav|dépannage/i.test(data.q) && !/relanc|rappel/i.test(data.q)){
  const jobs=JSON.parse(localStorage.getItem('homeco.chauffage.sim.v1')||'{}').jobs||{}
  const extra=Object.entries(jobs).filter(([id,j])=>id!=='40'&&j.status==='verified'&&(!/sav-\d+/i.test(data.q)||data.q.toLowerCase().includes(j.reference.toLowerCase())))
@@ -1061,7 +1066,8 @@ async function run(path,data,source){
  }
  }
 }
-document.querySelector('form').onsubmit=e=>{e.preventDefault();if(attached&&!$('go').disabled)return run('attachment',attached);if(q.value.trim()&&!$('go').disabled)run('ask',{q:q.value.trim(),remote:!!selectedProvider,provider:selectedProvider})}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();if(attached&&!$('go').disabled)return run('attachment',attached);if(q.value.trim()&&!$('go').disabled)run('ask',{q:q.value.trim(),remote:!!selectedProvider,provider:selectedProvider,history:(load(active)?.turns||[]).filter(t=>t.question&&t.text).slice(-6).map(t=>[t.question,t.text])})}
+let apiAgent=false;const viaApi=()=>apiAgent&&!!selectedProvider
 let selectedProvider='',geminiAvailable=false,edgeReuse=false,hasVault=false,keySaved=false
 $('provider').onchange=()=>{
  $('secret').value=''
@@ -1076,7 +1082,7 @@ async function config(path,key){
  $('feedback').textContent='Vérification…'
  try{
  const r=await (await fetch('/'+path,{method:'POST',headers:{'X-Local':'1'},body:JSON.stringify({key,provider:$('provider').value,remember})})).json()
- if(path==='state'){lookupReady=!!r.clientLookup;canPick=!!r.clientPicker;autoEdge=!!r.prepareLookup;geminiAvailable=!!r.geminiAvailable;edgeReuse=!!r.edgeReuse;$('edgeUpdate').hidden=!!r.edgeProfile
+ if(path==='state'){apiAgent=!!r.apiAgent;lookupReady=!!r.clientLookup;canPick=!!r.clientPicker;autoEdge=!!r.prepareLookup;geminiAvailable=!!r.geminiAvailable;edgeReuse=!!r.edgeReuse;$('edgeUpdate').hidden=!!r.edgeProfile
  if(r.edgeProfile){
   $('edgePrefs').hidden=false
   const saved=r.dedicatedProfile&&!localStorage.getItem('penelope.edge.optout')?'Pénélope – Agent IA Homeco':localStorage.getItem('penelope.edge.name')

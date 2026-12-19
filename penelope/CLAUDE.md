@@ -15,6 +15,18 @@ Agent interne de Homeco Chauffage pour consulter Extrabat à la voix et prépare
 
 ## Ce qui a été vérifié
 
+## Version 10
+
+Pénélope passe par l’API officielle Extrabat au lieu de piloter Edge, dès que l’accès API est enregistré et qu’un fournisseur IA est connecté. Sinon, le fonctionnement de la version 9 reste en place.
+
+- Assistant/extrabat.py signe chaque appel (X-EXTRABAT-API-KEY et X-EXTRABAT-SECURITY = sha256(clé + client_secret)). Les deux secrets restent dans le coffre Windows.
+- Assistant/api_agent.py laisse le modèle choisir les outils : chercher_client, fiche_client, devis_client, chercher_article, creer_client, creer_devis. Les lectures s’exécutent directement. Une création affiche un récapitulatif et attend le bouton « Confirmer dans Extrabat ». Le jeton est à usage unique et expire au bout de 10 minutes. Chaque création est inscrite au journal.
+- cloud.converse réutilise OpenAI, DeepSeek ou Gemini avec les outils. Le modèle Qwen local ne sert pas à l’agent.
+
+Reste à faire : recopier les routes dans api_agent.ROUTES depuis https://api.extrabat.com/documentation, qui demande une connexion, puis adapter les noms de champs au schéma Extrabat. Une route vide renvoie « pas encore reliée ». Il n’existe pas de bac à sable Extrabat : demander un magasin de test à api@extrabat.com avant d’activer creer_client et creer_devis.
+
+Test : python -X utf8 Assistant\test_api_agent.py
+
 ## Version 9
 
 Le chat peut remplir un devis réel dans le compte dédié après confirmation du récapitulatif. Essai du parcours avec dictée de synthèse, sélection d’une fiche, deux tarifs lus dans le catalogue et relecture des totaux dans le formulaire. Le code ne clique pas sur Valider, Enregistrer ou Envoyer. Une sauvegarde automatique par le portail est possible.

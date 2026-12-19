@@ -55,6 +55,24 @@ def classify(secret,question,labels):
  if provider=='openai':return openai(secret,question,labels)
  raise CloudError('Aucun fournisseur actif.')
 
+# Même fournisseur que le tri, format chat compatible OpenAI avec outils.
+ENDPOINTS={'openai':('api.openai.com','/v1/chat/completions','gpt-4.1-mini'),'deepseek':('api.deepseek.com','/chat/completions','deepseek-flash'),'gemini':('generativelanguage.googleapis.com','/v1beta/openai/chat/completions','gemini-3.1-flash-lite')}
+def converse(messages,tools):
+ if not key or provider not in ENDPOINTS:raise CloudError('Connectez un fournisseur IA dans Paramètres.')
+ host,path,model=ENDPOINTS[provider]
+ payload={'model':model,'messages':messages,'tools':tools,'stream':False}
+ payload['max_completion_tokens' if provider=='openai' else 'max_tokens']=1200
+ if provider=='deepseek':payload['thinking']={'type':'disabled'}
+ connection=http.client.HTTPSConnection(host,timeout=45)
+ try:
+  connection.request('POST',path,json.dumps(payload),{'Content-Type':'application/json','Authorization':'Bearer '+key})
+  res=connection.getresponse()
+  if res.status!=200:raise CloudError({400:'Requête IA refusée.',401:'Clé IA refusée.',402:'Solde IA insuffisant.',403:'Accès au modèle refusé.',429:'Limite ou quota IA atteint.'}.get(res.status,'Fournisseur IA indisponible.'))
+  return json.loads(res.read())['choices'][0]['message']
+ except CloudError:raise
+ except Exception:raise CloudError('Connexion ou réponse IA inexploitable.') from None
+ finally:connection.close()
+
 def state():
  return {'active':True,'provider':provider} if key else {'active':False}
 
