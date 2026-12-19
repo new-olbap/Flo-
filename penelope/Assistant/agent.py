@@ -1,7 +1,8 @@
-import cloud,import_sav,eml,outlook,extrabat,api_agent
+import cloud,import_sav,eml,outlook,extrabat,api_agent,edge_agent
 exchange=outlook.Outlook()
 import pilot
 driver=pilot.Bridge()
+edge_agent.driver=driver
 import sys,os,json,re,unicodedata,sqlite3,threading,webbrowser,secrets
 from pathlib import Path
 from datetime import date,timedelta
@@ -233,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
     elif self.path=='/csv':result=reply(import_sav.report(raw.decode('utf8')))
     elif self.path=='/state':
      result=cloud.state()
-     if raw and 'provider' in json.loads(raw):result=dict(cloud.settings(),geminiAvailable=True,edgeReuse=True,edgeProfile=True,dedicatedProfile=local_profile_enabled and pilot.dedicated_profile() is not None,clientLookup=True,clientPicker=True,prepareLookup=True,apiAgent=bool(extrabat.creds),apiDemo=extrabat.DEMO)
+     if raw and 'provider' in json.loads(raw):result=dict(cloud.settings(),geminiAvailable=True,edgeReuse=True,edgeProfile=True,dedicatedProfile=local_profile_enabled and pilot.dedicated_profile() is not None,clientLookup=True,clientPicker=True,prepareLookup=True,apiAgent=True,edgeAgent=not extrabat.creds,apiDemo=extrabat.DEMO)
     elif self.path=='/pilot':
      x=json.loads(raw)
      selected=exchange.selected if exchange.enabled else None
@@ -254,11 +255,13 @@ class Handler(BaseHTTPRequestHandler):
      request=json.loads(raw)
      if not cloud.matches(request):result=reply('Moteur changé. Rechargez la page pour vérifier le mode.')
      elif extrabat.creds and cloud.key:result=api_agent.ask(request['q'][:8000],request.get('history') or [],request.get('mail'))
+     # Sans accès API, l'agent pilote Edge avec les modules de la v9.
+     elif cloud.key:result=edge_agent.ask(request['q'][:8000],request.get('history') or [],request.get('mail'),request.get('edge'))
      else:result=ask(request['q'][:700])
     elif self.path=='/confirm':
      result,done=api_agent.confirm(json.loads(raw).get('token'))
      if done:
-      with db:db.execute('insert or ignore into actions(id,actor,kind,client,body) values(?,?,?,?,?)',(secrets.token_hex(4),AGENT,'Extrabat · '+done[0],str(done[1].get('client_id') or done[1].get('nom') or ''),json.dumps(done[1],ensure_ascii=False)))
+      with db:db.execute('insert or ignore into actions(id,actor,kind,client,body) values(?,?,?,?,?)',(secrets.token_hex(4),AGENT,'Extrabat · '+done[0],str(done[1].get('client_id') or done[1].get('nom') or done[1].get('client') or ''),json.dumps(done[1],ensure_ascii=False)))
     elif self.path=='/save':result=store(json.loads(raw))
     else:return self.send_error(404)
   except cloud.CloudError as e:result=reply(str(e)+' Le mode local est disponible dans Paramètres.')

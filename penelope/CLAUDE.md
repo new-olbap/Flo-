@@ -15,6 +15,17 @@ Agent interne de Homeco Chauffage pour consulter Extrabat à la voix et prépare
 
 ## Ce qui a été vérifié
 
+## Version 11
+
+Sans accès API Extrabat (aucune réponse d’Extrabat), l’agent de la v10 pilote Edge avec les modules de la v9. Il est actif dès qu’un fournisseur IA est connecté. Avec un accès API enregistré, c’est l’agent API de la v10 qui répond.
+
+- Assistant/edge_agent.py donne au modèle les outils chercher_client, ouvrir_client (homonymes numérotés, jetons cachés), coordonnees_client, dernier_devis, chercher_article (prix TTC lus dans les suggestions, nouvel essai avec le premier mot) et remplir_devis.
+- remplir_devis affiche le récapitulatif TTC et attend le bouton « Remplir dans Edge ». draft_fill.fill remplit alors le brouillon : une unité par ligne, aucun clic sur Valider, Enregistrer ou Envoyer. Les quantités supérieures à 1 se corrigent dans Edge. Chaque remplissage est inscrit au journal.
+- api_agent.ask prend un « kit » (SYSTEM, TOOLS, READS, WRITES, execute) : la même boucle sert à l’API et à Edge.
+- Pas encore possible par Edge : créer une fiche client, ajouter une note, lister les devis. Il faut voir les formulaires réels d’Extrabat (captures ou page enregistrée sur un client test).
+
+Test : python -X utf8 Assistant\test_edge_agent.py (faux pilote, aucun navigateur)
+
 ## Version 10
 
 Pénélope passe par l’API officielle Extrabat au lieu de piloter Edge, dès que l’accès API est enregistré et qu’un fournisseur IA est connecté. Sinon, le fonctionnement de la version 9 reste en place.

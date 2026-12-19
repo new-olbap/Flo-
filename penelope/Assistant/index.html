@@ -459,7 +459,7 @@ function render(){
  if(r.quote||r.pick||r.choices||r.target)displayQuote(answer,r)
  if(r.savSites&&!r.saved)showSav(answer,r)
  if(r.confirm&&!r.saved){
- const b=document.createElement('button');b.className='go';b.textContent=apiDemo?'Confirmer (démo, rien envoyé)':'Confirmer dans Extrabat'
+ const b=document.createElement('button');b.className='go';b.textContent=apiDemo?'Confirmer (démo, rien envoyé)':edgeAgent?'Remplir dans Edge':'Confirmer dans Extrabat'
  b.onclick=()=>run('confirm',{token:r.confirm},r.id)
  answer.append('\n\n',b)
  }
@@ -1040,7 +1040,7 @@ async function run(path,data,source){
  busy=true;$('go').disabled=mic.disabled=true
  let thread=load(active),id=active
  if(path!=='voice'){
- const question=path==='ask'?data.q:path==='attachment'?'Fichier · '+data.name+(q.value.trim()?' · '+q.value.trim():''):path==='csv'?'Analyser les SAV · '+(data.name||'CSV'):path==='confirm'?(apiDemo?'Confirmation (démo)':'Confirmation dans Extrabat'):'Validation en simulation · '+data.kind
+ const question=path==='ask'?data.q:path==='attachment'?'Fichier · '+data.name+(q.value.trim()?' · '+q.value.trim():''):path==='csv'?'Analyser les SAV · '+(data.name||'CSV'):path==='confirm'?(apiDemo?'Confirmation (démo)':edgeAgent?'Remplissage dans Edge':'Confirmation dans Extrabat'):'Validation en simulation · '+data.kind
  if(!thread){id=active=crypto.randomUUID();thread={id,title:question.replace(/\s+/g,' ').slice(0,90),turns:[]}}
  const pending={id:crypto.randomUUID(),question,text:'Traitement interrompu. Vérifiez le journal avant de recommencer.'}
  thread.turns.push(pending);thread.updated=Date.now()
@@ -1051,7 +1051,7 @@ async function run(path,data,source){
  out.textContent=path==='voice'?'Transcription locale…':''
  try{
  let r=path==='attachment'?await localAttachment(data):path==='ask'&&!viaApi()?quoteIntent(data.q,thread):null
- if(r?.mail)r=await(await fetch('/ask',{method:'POST',headers:{'X-Local':'1'},body:JSON.stringify({q:note||'Voici le mail d’un client. Prépare ce qu’il faut dans Extrabat.',mail:r.mail,remote:true,provider:selectedProvider,history:thread.turns.filter(t=>t.question&&t.text&&t!==thread.turns.at(-1)).slice(-6).map(t=>[t.question,t.text])})})).json()
+ if(r?.mail)r=await(await fetch('/ask',{method:'POST',headers:{'X-Local':'1'},body:JSON.stringify({q:note||'Voici le mail d’un client. Prépare ce qu’il faut dans Extrabat.',mail:r.mail,edge:edgeConf(),remote:true,provider:selectedProvider,history:thread.turns.filter(t=>t.question&&t.text&&t!==thread.turns.at(-1)).slice(-6).map(t=>[t.question,t.text])})})).json()
  if(!r){
  if(offline)r={text:'Aperçu hors connexion. Pour tester un devis, sélectionnez « Créer un devis ». Pour les autres fonctions, ouvrez le raccourci Pénélope sur le Bureau.'}
  else{
@@ -1087,8 +1087,9 @@ async function run(path,data,source){
  }
  }
 }
-document.querySelector('form').onsubmit=e=>{e.preventDefault();if(attached&&!$('go').disabled)return run('attachment',attached);if(q.value.trim()&&!$('go').disabled)run('ask',{q:q.value.trim(),remote:!!selectedProvider,provider:selectedProvider,history:(load(active)?.turns||[]).filter(t=>t.question&&t.text).slice(-6).map(t=>[t.question,t.text])})}
-let apiAgent=false,apiDemo=false;const viaApi=()=>apiAgent&&!!selectedProvider
+document.querySelector('form').onsubmit=e=>{e.preventDefault();if(attached&&!$('go').disabled)return run('attachment',attached);if(q.value.trim()&&!$('go').disabled)run('ask',{q:q.value.trim(),edge:edgeConf(),remote:!!selectedProvider,provider:selectedProvider,history:(load(active)?.turns||[]).filter(t=>t.question&&t.text).slice(-6).map(t=>[t.question,t.text])})}
+let apiAgent=false,apiDemo=false,edgeAgent=false;const viaApi=()=>apiAgent&&!!selectedProvider
+const edgeConf=()=>({account:$('account').value,remember:$('edgeKeep').checked})
 let selectedProvider='',geminiAvailable=false,edgeReuse=false,hasVault=false,keySaved=false
 $('provider').onchange=()=>{
  $('secret').value=''
@@ -1103,7 +1104,7 @@ async function config(path,key){
  $('feedback').textContent='Vérification…'
  try{
  const r=await (await fetch('/'+path,{method:'POST',headers:{'X-Local':'1'},body:JSON.stringify({key,provider:$('provider').value,remember})})).json()
- if(path==='state'){apiAgent=!!r.apiAgent;apiDemo=!!r.apiDemo;lookupReady=!!r.clientLookup;canPick=!!r.clientPicker;autoEdge=!!r.prepareLookup;geminiAvailable=!!r.geminiAvailable;edgeReuse=!!r.edgeReuse;$('edgeUpdate').hidden=!!r.edgeProfile
+ if(path==='state'){apiAgent=!!r.apiAgent;edgeAgent=!!r.edgeAgent;apiDemo=!!r.apiDemo;lookupReady=!!r.clientLookup;canPick=!!r.clientPicker;autoEdge=!!r.prepareLookup;geminiAvailable=!!r.geminiAvailable;edgeReuse=!!r.edgeReuse;$('edgeUpdate').hidden=!!r.edgeProfile
  if(r.edgeProfile){
   $('edgePrefs').hidden=false
   const saved=r.dedicatedProfile&&!localStorage.getItem('penelope.edge.optout')?'Pénélope – Agent IA Homeco':localStorage.getItem('penelope.edge.name')
@@ -1122,7 +1123,7 @@ async function config(path,key){
  if(selectedProvider)$('provider').value=selectedProvider
  $('provider').onchange()
  $('engine').textContent=selectedProvider?$('provider').selectedOptions[0].textContent:'IA locale'
- if(viaApi())$('workMode').textContent=apiDemo?'Extrabat · Démo':'Extrabat · API'
+ if(viaApi())$('workMode').textContent=apiDemo?'Extrabat · Démo':edgeAgent?'Extrabat · Edge':'Extrabat · API'
  $('feedback').textContent=r.text??(keySaved?'Clé DeepSeek mémorisée dans Windows. Reprise automatique activée.':r.active?'Connecté pour cette session serveur.':'Modèle local sans clé.')
  }catch{$('feedback').textContent='Serveur inaccessible ou ancienne version. Relancez Pénélope.'}
  finally{$('connect').disabled=$('provider').disabled=$('off').disabled=false}
