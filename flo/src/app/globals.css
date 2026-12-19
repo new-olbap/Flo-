@@ -40,7 +40,8 @@ body {
 
 /* Coins arrondis par défaut (boutons, champs, pastilles colorées) ; une classe rounded-* explicite l'emporte. */
 @layer base {
-  :where(button, input, select, textarea, [class*="bg-brand"], [class*="bg-surface"], [class*="bg-accent-2"]) { border-radius: 0.5rem; }
+  /* sans :where() : le reset de Tailwind (button, input… { border-radius: 0 }) passerait devant */
+  button, input, select, textarea, [class*="bg-brand"], [class*="bg-surface"], [class*="bg-accent-2"] { border-radius: 0.5rem; }
 }
 
 @utility glass {

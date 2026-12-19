@@ -42,6 +42,9 @@ export async function saveAppointment(prev: SaveState, fd: FormData): Promise<Sa
     p_date: v.date, p_time: v.time, p_duration: duration, p_notes: v.notes || null,
   });
   if (e || !data) return fail(ERRORS[e?.code ?? ""] ?? "Enregistrement impossible, veuillez réessayer.");
+  const equipment = str(fd, "equipment"), demande = str(fd, "demande");
+  if (!id && isUuid(equipment)) await sb.from("appointments").update({ equipment_id: equipment }).eq("id", data);
+  if (!id && isUuid(demande)) await sb.from("requests").update({ appointment_id: data, status: "accepted" }).eq("id", demande).eq("status", "new");
   go(`/agenda?vue=jour&date=${v.date}`, "info", id ? "Rendez-vous modifié." : "Rendez-vous enregistré.");
 }
 
@@ -71,5 +74,9 @@ export async function saveIntervention(fd: FormData) {
   if (!a) back("Rendez-vous introuvable.");
   const { error } = await sb.from("interventions").insert({ appointment_id: id, organization_id: a!.organization_id, report, signer_name: signer, signature });
   if (error) back(error.code === "23505" ? "Ce rendez-vous a déjà un bon signé." : "Enregistrement impossible (démo en lecture seule ?).");
+  // Entretien fait sur un équipement : dernier passage et prochaine échéance (qui relancera le rappel un mois avant).
+  const equipment = str(fd, "equipment"), day = str(fd, "day"), next = str(fd, "next_due");
+  if (fd.get("entretien") === "on" && isUuid(equipment) && isIsoDate(day))
+    await sb.from("equipments").update({ last_service_on: day, ...(isIsoDate(next) ? { next_due_on: next } : {}) }).eq("id", equipment);
   go(`/agenda/${id}/bon`, "info", "Bon enregistré. Vous pouvez l’imprimer ou l’enregistrer en PDF.");
 }

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Archive, ArchiveRestore, Download, Mail, Phone, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Download, Mail, Phone, Plus, Trash2, UserRoundSearch } from "lucide-react";
 import Card from "@/components/Card";
 import { Notice, primaryBtn, secondaryBtn } from "@/components/ui";
 import { isUuid } from "@/lib/form";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { deleteCustomer, setCustomerArchived, updateCustomer } from "../actions";
-import { fmt } from "@/lib/dates";
+import { fmt, todayIn } from "@/lib/dates";
+import { saveEquipment } from "../../entretiens/actions";
+import { Echeance, EquipmentFields, jourCourt, type Equipment } from "../../entretiens/Equipement";
 import { STATUS_CLS, STATUS_LABEL, type AgendaRow } from "../../agenda/types";
 import CustomerFields, { fullName, type Customer } from "../CustomerFields";
 
@@ -19,8 +21,14 @@ export default async function ClientDetail({ params, searchParams }: {
   const { data } = await sb.from("customers").select("*").eq("id", id).maybeSingle(); // RLS : uniquement les fiches de l'entreprise
   if (!data) notFound();
   const c = data as Customer;
-  const canDelete = (await getSession())?.role !== "member";
-  const { data: rdv } = await sb.rpc("agenda", { p_customer: id });
+  const session = await getSession();
+  const canDelete = session?.role !== "member";
+  const [{ data: rdv }, { data: eq }] = await Promise.all([
+    sb.rpc("agenda", { p_customer: id }),
+    sb.from("equipments").select("*").eq("customer_id", id).is("archived_at", null).order("next_due_on", { ascending: true, nullsFirst: false }),
+  ]);
+  const equipements = (eq ?? []) as Equipment[];
+  const today = todayIn(session!.organization!.timezone);
   const history = ((rdv ?? []) as AgendaRow[]).reverse(); // plus récents d'abord
 
   return (
@@ -70,6 +78,31 @@ export default async function ClientDetail({ params, searchParams }: {
         )}
       </Card>
 
+      <Card className="space-y-3">
+        <h2 className="font-semibold">Équipements et sites ({equipements.length})</h2>
+        {equipements.length === 0 && <p className="text-sm text-muted">Aucun équipement suivi. Ajoutez-en un pour suivre ses entretiens et envoyer le rappel un mois avant l’échéance.</p>}
+        <ul className="space-y-2">
+          {equipements.map((e) => (
+            <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-surface px-4 py-3">
+              <Link href={`/entretiens/${e.id}`} className="min-w-0 flex-1 hover:underline">
+                <span className="block font-semibold">{e.name}{e.model && <span className="font-normal text-muted"> · {e.model}</span>}</span>
+                <span className="block text-sm text-muted">{e.site || c.address || "Adresse du client"}{e.last_service_on && ` · dernier entretien ${jourCourt(e.last_service_on)}`}</span>
+              </Link>
+              <Echeance due={e.next_due_on} today={today} />
+              <Link href={`/planifier?${new URLSearchParams({ client: c.id, equipement: e.id })}`} className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5`}><UserRoundSearch size={16} aria-hidden /> Planifier</Link>
+            </li>
+          ))}
+        </ul>
+        <details className="border border-line">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Ajouter un équipement</summary>
+          <form action={saveEquipment} className="space-y-4 border-t border-line p-4">
+            <input type="hidden" name="client" value={c.id} /><input type="hidden" name="back" value="client" />
+            <EquipmentFields />
+            <button className={primaryBtn}>Ajouter l’équipement</button>
+          </form>
+        </details>
+      </Card>
+
       <form action={setCustomerArchived}>
         <input type="hidden" name="id" value={c.id} />
         <input type="hidden" name="archive" value={c.archived_at ? "0" : "1"} />
@@ -86,7 +119,7 @@ export default async function ClientDetail({ params, searchParams }: {
             <summary className="cursor-pointer text-sm font-semibold text-accent-2">Supprimer définitivement ce client</summary>
             <form action={deleteCustomer} className="mt-3 space-y-3">
               <input type="hidden" name="id" value={c.id} />
-              <p className="text-sm text-muted">La fiche et les demandes de ce client sont effacées. Ses rendez-vous restent dans l’agenda, sans nom ni notes. C’est irréversible.</p>
+              <p className="text-sm text-muted">La fiche, les équipements et les demandes de ce client sont effacés. Ses rendez-vous restent dans l’agenda, sans nom ni notes. C’est irréversible.</p>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirm" required className="h-4 w-4 accent-[var(--ink)]" /> Je confirme la suppression définitive</label>
               <button className={`${secondaryBtn} flex items-center gap-2 border-accent-2 text-accent-2`}><Trash2 size={16} aria-hidden /> Supprimer définitivement</button>
             </form>

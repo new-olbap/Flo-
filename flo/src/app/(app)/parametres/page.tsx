@@ -82,7 +82,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <Field label="Téléphone de l’entreprise (donné aux clients dans les SMS)" name="phone" type="tel" defaultValue={rdv.phone ?? ""} maxLength={30} autoComplete="tel" />
               <label className="flex items-start gap-2 self-end pb-2 text-sm">
                 <input type="checkbox" name="sms_reminders" defaultChecked={rdv.sms_reminders} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--ink)]" />
-                SMS automatiques aux clients : rappel la veille, demande d’avis, entretien annuel
+                Messages automatiques aux clients (SMS et e-mail) : rappel la veille, demande d’avis, échéance d’entretien un mois avant
               </label>
             </>)}
             {avis && (

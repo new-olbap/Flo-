@@ -5,7 +5,7 @@ import Card from "@/components/Card";
 import SignaturePad from "@/components/SignaturePad";
 import { quand } from "@/components/Document";
 import { Field, Notice, TextArea, primaryBtn, secondaryBtn } from "@/components/ui";
-import { fmt } from "@/lib/dates";
+import { addMonths, fmt } from "@/lib/dates";
 import { isUuid } from "@/lib/form";
 import { whatsappLink } from "@/lib/notify";
 import { createClient, getSession } from "@/lib/supabase/server";
@@ -40,6 +40,8 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
     sb.from("interventions").select("signer_name, signed_at").eq("appointment_id", id).maybeSingle(),
     getSession(),
   ]);
+  const { data: lien } = await sb.from("appointments").select("equipment:equipments(id, name, interval_months)").eq("id", id).maybeSingle();
+  const eq = (lien?.equipment ?? null) as unknown as { id: string; name: string; interval_months: number | null } | null;
   // Client ou prestation archivés depuis : on les garde dans les listes pour ce rendez-vous.
   if (a.customer_id && !opts.customers.some(([v]) => v === a.customer_id)) opts.customers.push([a.customer_id, `${a.customer_name} (archivé)`]);
   if (a.service_id && !opts.services.some(([v]) => v === a.service_id)) opts.services.push([a.service_id, `${a.service_name} (archivée)`]);
@@ -99,6 +101,16 @@ export default async function RdvDetail({ params, searchParams }: { params: Prom
               <TextArea label="Travaux réalisés" name="report" rows={4} maxLength={4000} required placeholder="Ex. Remplacement du groupe de sécurité, contrôle de l’étanchéité, essais OK." />
               <Field label="Nom de la personne qui signe" name="signer" defaultValue={a.customer_name ?? ""} maxLength={120} required />
               <SignaturePad name="signature" />
+              {eq && (
+                <fieldset className="space-y-3 bg-brand/5 p-4">
+                  <input type="hidden" name="equipment" value={eq.id} /><input type="hidden" name="day" value={a.day} />
+                  <label className="flex items-start gap-2 text-sm font-medium">
+                    <input type="checkbox" name="entretien" defaultChecked={!!eq.interval_months} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]" />
+                    Entretien réalisé sur « {eq.name} » : noter ce passage et la prochaine échéance
+                  </label>
+                  <Field label="Prochaine échéance" name="next_due" type="date" defaultValue={eq.interval_months ? addMonths(a.day, eq.interval_months) : ""} />
+                </fieldset>
+              )}
               <p className="text-xs text-muted">Une fois enregistré, le bon ne peut plus être modifié.</p>
               <button className={primaryBtn}>Enregistrer le bon signé</button>
             </form>

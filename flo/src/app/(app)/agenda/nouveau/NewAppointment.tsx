@@ -1,17 +1,20 @@
 import { Notice } from "@/components/ui";
 import { isIsoDate, todayIn } from "@/lib/dates";
+import { isUuid } from "@/lib/form";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { getTeam } from "@/lib/team";
 import AppointmentForm from "../AppointmentForm";
 import { formOptions } from "../options";
 
-export type NewSP = Partial<Record<"client" | "service" | "staff" | "date" | "time" | "duration" | "notes" | "erreur" | "info", string>>;
+export type NewSP = Partial<Record<"client" | "service" | "staff" | "date" | "time" | "duration" | "notes" | "equipement" | "demande" | "erreur" | "info", string>>;
 
 // Formulaire de création, affiché en page (/agenda/nouveau) ou en fenêtre par-dessus l'écran courant.
 export default async function NewAppointment({ sp, inModal = false }: { sp: NewSP; inModal?: boolean }) {
   const session = (await getSession())!;
   const sb = await createClient();
-  const [opts, team] = await Promise.all([formOptions(sb), getTeam(sb)]);
+  const [opts, team, { data: eq }] = await Promise.all([formOptions(sb), getTeam(sb),
+    sp.equipement && isUuid(sp.equipement) ? sb.from("equipments").select("id, name, model").eq("id", sp.equipement).maybeSingle() : Promise.resolve({ data: null })]);
+  const equipment = eq ? [eq.id, [eq.name, eq.model].filter(Boolean).join(" · ")] as [string, string] : undefined;
   const values = {
     client: sp.client ?? "", service: sp.service ?? "", staff: sp.staff ?? session.user.id,
     date: isIsoDate(sp.date) ? sp.date : todayIn(session.organization!.timezone),
@@ -21,7 +24,7 @@ export default async function NewAppointment({ sp, inModal = false }: { sp: NewS
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Nouveau rendez-vous</h1>
       <Notice erreur={sp.erreur} info={sp.info} />
-      <AppointmentForm values={values} team={team} {...opts} cancelHref={inModal ? undefined : `/agenda?date=${values.date}`} />
+      <AppointmentForm values={values} team={team} {...opts} equipment={equipment} demande={sp.demande && isUuid(sp.demande) ? sp.demande : undefined} cancelHref={inModal ? undefined : `/agenda?date=${values.date}`} />
     </div>
   );
 }

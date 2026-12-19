@@ -37,16 +37,23 @@ const appel = (r: Rdv) => (r.orgPhone ? ` Un empêchement ? Appelez le ${r.orgPh
 
 // lien : la page où le client annule ou déplace son rendez-vous (/rdv/<jeton>).
 const changer = (r: Rdv, lien?: string) => (lien ? ` Annuler ou déplacer : ${lien}` : appel(r));
-const mois = (iso: string) => fmt(iso, { month: "long", year: "numeric" });
 
 export const smsTexts = {
   confirme: (r: Rdv, lien?: string) => `${r.org} : votre rendez-vous du ${jour(r.day)} à ${heure(r.time)}${quoi(r)} est confirmé.${changer(r, lien)}`,
   refuse: (r: Rdv, lien: string) => `${r.org} : le créneau du ${jour(r.day)} à ${heure(r.time)} n'est plus disponible. Choisissez-en un autre ici : ${lien}`,
   rappel: (r: Rdv, lien?: string) => `Rappel ${r.org} : rendez-vous demain, ${jour(r.day)}, à ${heure(r.time)}${quoi(r)}.${changer(r, lien)}`,
   avis: (org: string, url: string, prenom?: string | null) => `Merci${prenom ? ` ${prenom}` : ""} d'avoir fait appel à ${org} ! Votre avis nous aide beaucoup : ${url}`,
-  entretien: (org: string, service: string, dernier: string, lien: string) =>
-    `${org} : votre prochain ${service.charAt(0).toLowerCase()}${service.slice(1)} est à prévoir (dernier passage : ${mois(dernier)}). Réservez votre créneau : ${lien}`,
+  // Un mois avant l'échéance : aucun rendez-vous n'est fixé, le client est invité à appeler.
+  echeance: (e: Echeance) => `${e.org} : l'entretien de votre ${e.equipement} arrive a echeance le ${date(e.due)}. Aucun rendez-vous n'est encore fixe : ${e.orgPhone ? `appelez-nous au ${e.orgPhone}` : "contactez-nous"} pour choisir une date.`,
 };
+
+export type Echeance = { org: string; orgPhone: string | null; equipement: string; due: string; site: string | null; prenom: string | null };
+const date = (iso: string) => fmt(iso, { day: "numeric", month: "long", year: "numeric" });
+export const mailEcheance = (e: Echeance) => ({
+  subject: `Entretien de votre ${e.equipement} : échéance le ${date(e.due)}`,
+  text: `Bonjour${e.prenom ? ` ${e.prenom}` : ""},\n\nL’entretien de votre ${e.equipement}${e.site ? ` (${e.site})` : ""} arrive à échéance le ${date(e.due)}.\n\n`
+    + `Aucun rendez-vous n’est encore fixé : ${e.orgPhone ? `appelez-nous au ${e.orgPhone} ou ` : ""}répondez à cet e-mail pour choisir une date qui vous convient.\n\nCordialement,\n${e.org}`,
+});
 
 async function brevo(path: string, body: unknown) {
   const key = process.env.BREVO_API_KEY;

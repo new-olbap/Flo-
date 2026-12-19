@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Import de fichiers clients jusqu'à 2 Mo (limite par défaut des actions serveur : 1 Mo).
-  experimental: { serverActions: { bodySizeLimit: "3mb" } },
+  // Imports de fichiers (clients, catalogue Excel jusqu’à 4 Mo, la limite de Vercel) ; par défaut : 1 Mo.
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
 };
 
 export default nextConfig;

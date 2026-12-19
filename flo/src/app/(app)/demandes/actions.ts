@@ -46,3 +46,22 @@ export async function addEmailRequest(fd: FormData) {
   const who = [known?.first_name ?? p.first_name, known?.last_name ?? p.last_name].filter(Boolean).join(" ");
   go("/demandes", "info", known ? `Demande ajoutée à la fiche existante de ${who}.` : `Demande ajoutée et fiche client créée pour ${who}.`);
 }
+
+// Demande prise au téléphone par le bureau (entretien ou SAV) : à traiter puis planifier, comme celles du formulaire.
+export async function addManualRequest(fd: FormData) {
+  const session = await getSession();
+  if (!session?.organization) redirect("/connexion");
+  const back = "/demandes?saisie=1";
+  const client = str(fd, "client"), kind = str(fd, "kind"), message = str(fd, "message", 2000);
+  if (!isUuid(client)) go(back, "erreur", "Choisissez le client (ou créez sa fiche dans Clients).");
+  if (kind !== "entretien" && kind !== "sav") go(back, "erreur", "Choisissez entretien ou SAV.");
+  if (message.length < 3) go(back, "erreur", "Indiquez le motif de la demande.");
+  const sb = await createClient();
+  const equipment = str(fd, "equipment_id");
+  const { error } = await sb.from("requests").insert({
+    organization_id: session.organization.id, customer_id: client, source: "manual", kind, message,
+    site: str(fd, "site", 300) || null, equipment: str(fd, "equipment", 200) || null, equipment_id: isUuid(equipment) ? equipment : null,
+  });
+  if (error) go(back, "erreur", "Enregistrement impossible, veuillez réessayer.");
+  go("/demandes", "info", "Demande enregistrée : planifiez-la quand vous voulez.");
+}
