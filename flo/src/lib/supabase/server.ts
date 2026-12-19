@@ -4,7 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 
 export async function createClient() {
   const store = await cookies();
-  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
@@ -16,6 +16,15 @@ export async function createClient() {
       },
     },
   });
+  // Une lecture qui échoue lève une erreur (page « Impossible de charger », error.tsx) au lieu de rendre une liste vide,
+  // que le bureau prendrait pour « rien à faire ». Les écritures et les rpc gardent leur propre gestion d'erreur.
+  const from = sb.from.bind(sb);
+  sb.from = ((table: string) => {
+    const q = from(table) as unknown as { select: (...a: unknown[]) => { throwOnError: () => unknown } }, select = q.select.bind(q);
+    q.select = (...a) => select(...a).throwOnError() as ReturnType<typeof select>;
+    return q;
+  }) as unknown as typeof sb.from;
+  return sb;
 }
 
 export type Role = "owner" | "admin" | "member";
