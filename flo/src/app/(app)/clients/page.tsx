@@ -3,7 +3,7 @@ import { ClipboardCheck, Download, Mail, MapPin, Phone, Plus, Search, Upload, Wr
 import Card from "@/components/Card";
 import { Notice, inputCls, primaryBtn, secondaryBtn } from "@/components/ui";
 import { createClient, getSession } from "@/lib/supabase/server";
-import { extrait } from "@/lib/recherche";
+import { extrait, plain } from "@/lib/recherche";
 import { getTeam } from "@/lib/team";
 import { createCustomer, importCustomers } from "./actions";
 import CustomerFields, { fullName, type Customer } from "./CustomerFields";
@@ -25,15 +25,16 @@ export default async function Clients({ searchParams }: {
   query = vue === "archives" ? query.not("archived_at", "is", null) : query.is("archived_at", null);
   if (vue === "clients") query = query.eq("kind", "client");
   if (vue === "prospects") query = query.eq("kind", "prospect");
-  if (q) query = query.or(["first_name", "last_name", "email", "phone", "address"].map((f) => `${f}.ilike.*${q}*`).join(","));
+  const motif = `%${plain(q)}%`; // search_key : texte sans accents tenu à jour par Postgres (migration 0026)
+  if (q) query = query.ilike("search_key", motif);
   // Le passé aussi : équipements (nom, marque, n° de série, adresse) et comptes rendus des bons.
   const passe = q && vue !== "archives";
   const [{ data }, { data: eqData }, { data: bonData }, team, session] = await Promise.all([
     query,
     passe ? sb.from("equipments").select("id, name, model, serial, site, customers(first_name, last_name)").is("archived_at", null)
-      .or(["name", "model", "serial", "site"].map((f) => `${f}.ilike.*${q}*`).join(",")).limit(20) : { data: [] },
+      .ilike("search_key", motif).limit(20) : { data: [] },
     passe ? sb.from("interventions").select("appointment_id, report, appointments!inner(starts_at, staff_id, customers(first_name, last_name))")
-      .ilike("report", `%${q}%`).order("signed_at", { ascending: false, nullsFirst: false }).limit(20) : { data: [] },
+      .ilike("search_key", motif).order("signed_at", { ascending: false, nullsFirst: false }).limit(20) : { data: [] },
     passe ? getTeam(sb) : [],
     getSession(),
   ]);
