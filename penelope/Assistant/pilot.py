@@ -6,6 +6,11 @@ from urllib.parse import urlsplit
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0,str(Path(__file__).parent/'edge_lib'))
 class Stop(Exception):pass
+def channel():
+ # Edge d'abord ; s'il n'est pas installé sur ce PC, Chrome fait le même travail.
+ for k in ('LOCALAPPDATA','PROGRAMFILES','PROGRAMFILES(X86)'):
+  if os.environ.get(k) and (Path(os.environ[k])/'Microsoft'/'Edge'/'Application'/'msedge.exe').is_file():return 'msedge'
+ return 'chrome'
 
 def origin(url):
  u=urlsplit(url)
@@ -304,7 +309,7 @@ class Bridge:
   if action=='demo':
    self._ready()
    if getattr(self,'demo',None) and self.demo.is_connected():self.demo.close()
-   self.demo=self.play.chromium.launch(channel='msedge',headless=False,slow_mo=220)
+   self.demo=self.play.chromium.launch(channel=channel(),headless=False,slow_mo=220)
    page=self.demo.new_page()
    page.route('https://**/*',lambda route:route.abort())
    page.route('http://**/*',lambda route:route.abort())
@@ -343,7 +348,7 @@ class Bridge:
    self.browser=self.context=None
    try:
     if keep:
-     self.context=self.play.chromium.launch_persistent_context(str(profile_dir(account,readonly)),channel='msedge',headless=False,accept_downloads=False)
+     self.context=self.play.chromium.launch_persistent_context(str(profile_dir(account,readonly)),channel=channel(),headless=False,accept_downloads=False)
      self.browser=self.context.browser
      self.page=self.context.pages[0] if self.context.pages else self.context.new_page()
      if len(self.context.pages)!=1:
@@ -354,7 +359,7 @@ class Bridge:
        existing.bring_to_front()
        return dict(notice='Profil dédié retrouvé.')
     else:
-     self.browser=self.play.chromium.launch(channel='msedge',headless=False)
+     self.browser=self.play.chromium.launch(channel=channel(),headless=False)
      self.context=self.browser.new_context(accept_downloads=False)
      self.page=self.context.new_page()
     self.page.set_default_timeout(4000)
@@ -364,7 +369,7 @@ class Bridge:
     cause=' Détail technique : '+type(e).__name__+' · '+(str(e).strip().splitlines() or [''])[0][:160]
     launched=self.context is not None
     self._close_edge()
-    if not launched:raise Stop('Edge n’a pas pu s’ouvrir sur ce PC.'+cause)
+    if not launched:raise Stop('Ni Edge ni Chrome n’a pu s’ouvrir sur ce PC. Installe Microsoft Edge puis relance Pénélope.'+cause)
     if keep:raise Stop("Impossible d’ouvrir le profil dédié ou le portail. Vérifiez que le profil n’est pas déjà ouvert."+cause)
     raise Stop('Le portail Extrabat ne répond pas. Vérifiez le réseau puis réessayez.'+cause)
    if keep:return {'notice':('Observation uniquement. ' if readonly else 'Recette. ')+'Profil dédié ouvert. Si Extrabat le demande, connectez-vous dans Edge, puis cliquez sur Vérifier la page.'}
