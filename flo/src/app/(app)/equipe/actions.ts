@@ -82,3 +82,18 @@ export async function removeMember(fd: FormData) {
   if (error || !data?.length) go("/equipe", "erreur", TEAM_ERRORS[error?.code ?? ""] ?? "Vous n’avez pas le droit de retirer cette personne.");
   go("/equipe", "info", "Personne retirée de l’entreprise.");
 }
+
+// Domicile d'un technicien : visible par lui-même, le propriétaire et les administrateurs (politique de la base). Vide = effacé.
+export async function saveHome(fd: FormData) {
+  const session = await getSession();
+  if (!session?.organization) redirect("/connexion");
+  const user = str(fd, "user"), address = str(fd, "address", 300);
+  if (!isUuid(user)) redirect("/equipe");
+  if (address && address.length < 5) go("/equipe", "erreur", "Adresse trop courte.");
+  const sb = await createClient();
+  const { error } = address
+    ? await sb.from("staff_homes").upsert({ organization_id: session.organization.id, user_id: user, address })
+    : await sb.from("staff_homes").delete().eq("user_id", user);
+  if (error) go("/equipe", "erreur", error.code === "42501" ? NOT_ALLOWED : "Enregistrement impossible, veuillez réessayer.");
+  go("/equipe", "info", address ? "Domicile enregistré." : "Domicile effacé.");
+}

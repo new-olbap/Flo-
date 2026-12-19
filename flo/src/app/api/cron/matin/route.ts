@@ -25,7 +25,7 @@ export async function GET(req: Request) {
       ...rdv.map((r) => `- ${r.time} · ${[r.customer, r.service, r.address].filter(Boolean).join(" · ") || "Rendez-vous"}${r.pending ? " (à confirmer)" : ""}`),
       "",
       p.new_requests ? `${n(p.new_requests, "demande", "demandes")} à traiter chez ${p.org_name} : ${SITE}/demandes` : `Agenda : ${SITE}/agenda`,
-      "", "Bonne journée !", "Flo", "",
+      "", "Bonne journée !", "Homeco Maintenance", "",
       "Pour ne plus recevoir ce point du matin : Paramètres > Mon profil.",
     ];
     if (await sendMail(p.email, subject, lines.join("\n"))) sent++;

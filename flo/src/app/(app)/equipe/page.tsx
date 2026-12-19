@@ -6,7 +6,7 @@ import { Field, Notice, Select, primaryBtn, secondaryBtn } from "@/components/ui
 import { fmt, todayIn } from "@/lib/dates";
 import { createClient, getSession, type Role } from "@/lib/supabase/server";
 import { ROLE_LABEL, getTeam } from "@/lib/team";
-import { addTimeOff, createInvitation, deleteTimeOff, removeMember, revokeInvitation, saveWeeklyHours, setMemberRole } from "./actions";
+import { addTimeOff, createInvitation, deleteTimeOff, removeMember, revokeInvitation, saveHome, saveWeeklyHours, setMemberRole } from "./actions";
 
 const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 type Rule = { user_id: string; weekday: number; start_time: string; end_time: string };
@@ -17,13 +17,15 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
   const canManage = session.role === "owner" || session.role === "admin";
   const today = todayIn(session.organization!.timezone);
   const sb = await createClient();
-  const [team, { data: r }, { data: t }, { data: inv }] = await Promise.all([
+  const [team, { data: r }, { data: t }, { data: inv }, { data: hm }] = await Promise.all([
     getTeam(sb),
     sb.from("availability_rules").select("user_id, weekday, start_time, end_time").order("weekday"),
     sb.from("time_off").select("id, user_id, starts_on, ends_on, reason").gte("ends_on", today).order("starts_on"),
     canManage ? sb.from("invitations").select("id, role, token, expires_at").is("used_at", null).gt("expires_at", new Date().toISOString()).order("created_at")
       : Promise.resolve({ data: [] }),
+    sb.from("staff_homes").select("user_id, address"), // les siens seulement, sauf propriétaire et administrateurs
   ]);
+  const homes = new Map((hm ?? []).map((x) => [x.user_id as string, x.address as string]));
   const invitations = (inv ?? []) as { id: string; role: Role; token: string; expires_at: string }[];
   const h = await headers();
   const site = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
@@ -86,6 +88,13 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
                 </div>
               )}
             </div>
+            {canEdit && (
+              <form action={saveHome} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="user" value={m.user_id} />
+                <div className="min-w-60 flex-1"><Field label="Domicile (départ de la journée, pour choisir le bon technicien)" name="address" defaultValue={homes.get(m.user_id) ?? ""} maxLength={300} autoComplete="off" placeholder="Ex. 12 rue des Lilas, 33700 Mérignac" /></div>
+                <button className={secondaryBtn}>Enregistrer</button>
+              </form>
+            )}
             <form action={saveWeeklyHours} className="space-y-3">
               <input type="hidden" name="user" value={m.user_id} />
               <fieldset disabled={!canEdit} className="grid gap-x-6 gap-y-2 md:grid-cols-2">

@@ -82,7 +82,7 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <Field label="Téléphone de l’entreprise (donné aux clients dans les SMS)" name="phone" type="tel" defaultValue={rdv.phone ?? ""} maxLength={30} autoComplete="tel" />
               <label className="flex items-start gap-2 self-end pb-2 text-sm">
                 <input type="checkbox" name="sms_reminders" defaultChecked={rdv.sms_reminders} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--ink)]" />
-                SMS automatiques aux clients : rappel la veille, demande d’avis, entretien annuel
+                Messages automatiques aux clients (SMS et e-mail) : rappel la veille, demande d’avis, échéance d’entretien un mois avant
               </label>
             </>)}
             {avis && (
@@ -137,13 +137,13 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
               <li><strong className="text-ink">Ajouter une adresse de transfert</strong> : collez l’adresse ci-dessus, puis Suivant › Continuer › OK.</li>
               <li>Revenez sur cette page : le code de confirmation de Gmail s’affiche ici. Recopiez-le dans Gmail (ou cliquez sur « Confirmer le transfert »). Laissez « Désactiver le transfert » coché.</li>
               <li>Dans la barre de recherche de Gmail, cliquez sur l’icône des réglages › dans <strong className="text-ink">Contient les mots</strong>, collez les mots ci-dessous › <strong className="text-ink">Créer un filtre</strong>.</li>
-              <li>Cochez <strong className="text-ink">Transférer à</strong>, choisissez l’adresse Flo, puis <strong className="text-ink">Créer un filtre</strong>.</li>
+              <li>Cochez <strong className="text-ink">Transférer à</strong>, choisissez l’adresse Homeco, puis <strong className="text-ink">Créer un filtre</strong>.</li>
             </ol>
             <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
               <code className="bg-surface px-3 py-2 font-mono text-xs">{FILTRE}</code>
               <CopyButton text={FILTRE} label="Copier les mots" />
             </div>
-            <p className="border-t border-line px-4 py-3 text-xs text-muted">Seuls les e-mails qui contiennent ces mots passent dans Flo ; les autres restent seulement dans votre boîte.</p>
+            <p className="border-t border-line px-4 py-3 text-xs text-muted">Seuls les e-mails qui contiennent ces mots passent dans Homeco ; les autres restent seulement dans votre boîte.</p>
           </details>
           {canEdit && (
             <form action={updateEmailAlias} className="flex flex-wrap items-end gap-2">
@@ -160,8 +160,8 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
         <Card className="space-y-4">
           <h2 className="text-lg font-semibold">Mon agenda existant</h2>
           <p className="text-sm text-muted">
-            Vous avez déjà vos rendez-vous dans Google Agenda, l’iPhone ou Outlook ? Connectez-le : Flo ne proposera jamais en ligne un créneau
-            où vous êtes déjà pris. Flo lit seulement les heures occupées, pas le contenu de vos rendez-vous.
+            Vous avez déjà vos rendez-vous dans Google Agenda, l’iPhone ou Outlook ? Connectez-le : Homeco ne proposera jamais en ligne un créneau
+            où vous êtes déjà pris. Homeco lit seulement les heures occupées, pas le contenu de vos rendez-vous.
           </p>
           {agendaExt ? (<>
             <p className="text-sm">
@@ -194,8 +194,8 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
         <Card className="space-y-4">
           <h2 className="text-lg font-semibold">L’IA lit ma boîte mail</h2>
           <p className="text-sm text-muted">
-            Flo lit vos e-mails et prépare tout : les demandes à traiter, les fiches clients, et les entretiens à prévoir retrouvés dans vos
-            factures et attestations des 18 derniers mois. Ensuite, chaque nouvel e-mail est rangé tout seul. Flo ne garde pas vos e-mails,
+            Homeco lit vos e-mails et prépare tout : les demandes à traiter, les fiches clients, et les entretiens à prévoir retrouvés dans vos
+            factures et attestations des 18 derniers mois. Ensuite, chaque nouvel e-mail est rangé tout seul. Homeco ne garde pas vos e-mails,
             seulement ce qui en sort. Le texte des e-mails est analysé par {iaProvider()}.
           </p>
           {boite ? (<>
@@ -227,8 +227,8 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
           <details className="border border-line">
             <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Créer un mot de passe d’application</summary>
             <div className="space-y-3 border-t border-line px-4 py-4 text-sm text-muted">
-              <p>C’est un mot de passe spécial, juste pour Flo : votre vrai mot de passe reste secret, et vous pouvez l’effacer quand vous voulez.</p>
-              <p><strong className="text-ink">Gmail</strong> : activez la validation en deux étapes, puis ouvrez myaccount.google.com/apppasswords › nom « Flo » › copiez les 16 lettres.</p>
+              <p>C’est un mot de passe spécial, juste pour Homeco : votre vrai mot de passe reste secret, et vous pouvez l’effacer quand vous voulez.</p>
+              <p><strong className="text-ink">Gmail</strong> : activez la validation en deux étapes, puis ouvrez myaccount.google.com/apppasswords › nom « Homeco » › copiez les 16 lettres.</p>
               <p><strong className="text-ink">Outlook / Hotmail</strong> : account.microsoft.com › Sécurité › Options de sécurité avancées › Mots de passe d’application.</p>
               <p><strong className="text-ink">Yahoo, iCloud</strong> : réglages de sécurité du compte › « Mot de passe d’application » (ou « Mots de passe pour app »).</p>
               <p><strong className="text-ink">Orange, SFR, Free, La Poste, OVH</strong> : le mot de passe habituel de la messagerie suffit en général.</p>
@@ -241,8 +241,8 @@ export default async function Parametres({ searchParams }: { searchParams: Promi
         <h2 className="text-lg font-semibold">Mes rendez-vous dans l’agenda de mon téléphone</h2>
         {feed && feedTeam ? (<>
           <p className="text-sm text-muted">
-            Ajoutez ce lien une seule fois : vos rendez-vous FLO apparaissent ensuite dans Google Agenda, l’iPhone ou Outlook, et se mettent à jour tout seuls.
-            On les consulte sur le téléphone, mais on les modifie toujours dans FLO.
+            Ajoutez ce lien une seule fois : vos rendez-vous Homeco apparaissent ensuite dans Google Agenda, l’iPhone ou Outlook, et se mettent à jour tout seuls.
+            On les consulte sur le téléphone, mais on les modifie toujours dans Homeco.
           </p>
           <p className="text-sm font-semibold">Mes rendez-vous</p>
           <Abonner url={feed} main />

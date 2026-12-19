@@ -55,7 +55,7 @@ export default async function MonDevis({ params, searchParams }: { params: Promi
         </p>
       )}
       <footer className="border-t border-line pt-6 text-xs text-muted print:hidden">
-        Devis transmis avec <strong className="text-ink">Flo</strong> · <Link href="/confidentialite" className="underline">Confidentialité</Link>
+        Devis transmis avec <strong className="text-ink">Homeco Maintenance</strong> · <Link href="/confidentialite" className="underline">Confidentialité</Link>
       </footer>
     </main>
   );

@@ -24,7 +24,7 @@ export default async function MaFacture({ params }: { params: Promise<{ token: s
       </div>
       <FactureDocument f={f} tz={f.timezone} creditFor={f.credit_for} creditedBy={f.credited_by} />
       <footer className="border-t border-line pt-6 text-xs text-muted print:hidden">
-        Document transmis avec <strong className="text-ink">Flo</strong> · <Link href="/confidentialite" className="underline">Confidentialité</Link>
+        Document transmis avec <strong className="text-ink">Homeco Maintenance</strong> · <Link href="/confidentialite" className="underline">Confidentialité</Link>
       </footer>
     </main>
   );

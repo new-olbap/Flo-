@@ -7,7 +7,7 @@ import { ETAT_DEVIS, euros, totaux, type Devis } from "@/lib/devis";
 import { createClient } from "@/lib/supabase/server";
 
 type Row = Devis & { customers: { first_name: string | null; last_name: string | null } | null };
-const BADGE = { pending: "bg-accent-2 text-white", accepted: "bg-ink text-bg", refused: "bg-surface text-muted" };
+const BADGE = { pending: "bg-accent-2 text-white", accepted: "bg-brand text-white", refused: "bg-surface text-muted" };
 
 export default async function DevisListe({ searchParams }: { searchParams: Promise<{ erreur?: string; info?: string }> }) {
   const sp = await searchParams;

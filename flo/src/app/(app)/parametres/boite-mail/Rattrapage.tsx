@@ -31,7 +31,7 @@ export default function Rattrapage({ initial }: { initial: Progress | null }) {
     <div className="space-y-4">
       {p && (p.total > 0 || p.done > 0) && (
         <div className="space-y-2" aria-live="polite">
-          <div className="h-2 w-full bg-line"><div className="h-2 bg-ink transition-all" style={{ width: `${pct}%` }} /></div>
+          <div className="h-2 w-full bg-line"><div className="h-2 bg-brand transition-all" style={{ width: `${pct}%` }} /></div>
           <p className="text-sm">{p.done} / {p.total} e-mails lus{fini ? " — terminé" : ""}</p>
           {!fini && ( // à la fin, la liste précise s'affiche en dessous
             <ul className="grid grid-cols-2 gap-2 text-sm">

@@ -39,7 +39,7 @@ export default async function Factures({ searchParams }: { searchParams: Promise
                       <span className="block text-sm text-muted">{f.buyer.name ?? "—"} · {fmt(f.issued_on, { day: "numeric", month: "short", year: "numeric" })}</span>
                     </span>
                     <span className="font-semibold">{f.credit_for && "− "}{euros(totaux(f.lines, f.tva_pct).ttc)}</span>
-                    <span className={`px-2 py-0.5 text-xs font-semibold ${etat === "Payée" ? "bg-ink text-bg" : etat === "En retard" ? "bg-accent-2 text-white" : "bg-surface text-muted"}`}>{etat}</span>
+                    <span className={`px-2 py-0.5 text-xs font-semibold ${etat === "Payée" ? "bg-brand text-white" : etat === "En retard" ? "bg-accent-2 text-white" : "bg-surface text-muted"}`}>{etat}</span>
                   </Link>
                 </li>
               );

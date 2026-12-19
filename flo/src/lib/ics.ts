@@ -25,7 +25,7 @@ function fold(line: string) {
 export function buildIcs(calName: string, events: FeedEvent[], now = new Date()) {
   const stamp = utc(now.toISOString());
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FLO//Agenda//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Homeco Maintenance//Agenda//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     `X-WR-CALNAME:${esc(calName)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
   ];
   for (const e of events) {

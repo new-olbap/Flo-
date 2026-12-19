@@ -43,7 +43,7 @@ export default async function MonRendezVous({ params, searchParams }: { params: 
         <p className="text-sm text-muted">Moins de 2 heures avant le rendez-vous, il ne peut plus être modifié en ligne{r.org_phone ? <> : appelez le <strong className="text-ink">{r.org_phone}</strong></> : ""}.</p>
       )}
       <footer className="border-t border-line pt-6 text-xs text-muted">
-        Rendez-vous géré avec <strong className="text-ink">Flo</strong> · <Link href="/confidentialite" className="underline">Confidentialité</Link>
+        Rendez-vous géré avec <strong className="text-ink">Homeco Maintenance</strong> · <Link href="/confidentialite" className="underline">Confidentialité</Link>
       </footer>
     </main>
   );

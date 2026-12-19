@@ -4,14 +4,14 @@ import Card from "@/components/Card";
 import ReplyButtons from "@/components/ReplyButtons";
 import { Notice, secondaryBtn } from "@/components/ui";
 import { bookingUrl } from "@/lib/booking";
-import { fmt, todayIn } from "@/lib/dates";
+import { addDays, fmt, todayIn } from "@/lib/dates";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { closeQuote } from "./actions";
 
-export const metadata = { title: "À relancer — Flo" };
+export const metadata = { title: "À relancer — Homeco Maintenance" };
 
 type Contact = { id: string; first_name: string | null; last_name: string | null; phone: string | null; email: string | null };
-type Row = { key: string; c: Contact; why: string; text: string; service?: string; quote?: string; about?: string | null };
+type Row = { key: string; c: Contact; why: string; text: string; plan?: string; quote?: string; about?: string | null };
 
 const name = (c: Contact) => [c.first_name, c.last_name].filter(Boolean).join(" ");
 const longDate = (d: string) => fmt(d, { day: "numeric", month: "long", year: "numeric" });
@@ -25,31 +25,25 @@ export default async function Relances({ searchParams }: { searchParams: Promise
   const hello = (c: Contact) => `Bonjour${c.first_name ? ` ${c.first_name}` : ""},\n\n`;
   const sign = `\n\nCordialement,\n${org.name}`;
 
-  const [{ data: due }, { data: waiting }, { data: prospects }, { data: quotes }] = await Promise.all([
-    sb.rpc("due_maintenance"),
-    sb.from("requests").select("id, created_at, message, customer:customers(id, first_name, last_name, phone, email)")
-      .eq("status", "new").is("appointment_id", null).lt("created_at", ago(2)).order("created_at").limit(50),
+  const today = todayIn(org.timezone);
+  const [{ data: due }, { data: prospects }, { data: quotes }] = await Promise.all([
+    sb.from("equipments").select("id, name, next_due_on, last_service_on, customer:customers(id, first_name, last_name, phone, email)")
+      .is("archived_at", null).lte("next_due_on", addDays(today, 31)).order("next_due_on").limit(200),
     sb.from("customers").select("id, first_name, last_name, phone, email, created_at")
       .eq("kind", "prospect").is("archived_at", null).lt("created_at", ago(7)).order("created_at", { ascending: false }).limit(100),
     sb.rpc("quotes_due"), // migration 0019 : devis envoyés sans réponse depuis 7 jours (absente → pas de section)
   ]);
 
-  // 1. Entretiens à refaire
-  const dueRows = (due ?? []) as { customer_id: string; service_id: string; last_day: string; due_on: string }[];
-  const [{ data: dc }, { data: ds }] = await Promise.all([
-    sb.from("customers").select("id, first_name, last_name, phone, email").in("id", dueRows.map((d) => d.customer_id)),
-    sb.from("services").select("id, name").in("id", dueRows.map((d) => d.service_id)),
-  ]);
-  const today = todayIn(org.timezone);
-  const entretiens: Row[] = dueRows.flatMap((d) => {
-    const c = (dc as Contact[] | null)?.find((x) => x.id === d.customer_id), s = ds?.find((x) => x.id === d.service_id)?.name as string | undefined;
-    if (!c || !s) return [];
-    return [{
-      key: d.customer_id + d.service_id, c, service: d.service_id,
-      why: `${s} · dernier passage le ${longDate(d.last_day)} · ${d.due_on < today ? "échéance dépassée depuis le" : "à refaire le"} ${longDate(d.due_on)}`,
-      text: `${hello(c)}Votre ${s.toLowerCase()} arrive à échéance (dernier passage le ${longDate(d.last_day)}). Vous pouvez choisir le créneau qui vous convient ici :\n${url}${sign}`,
-    }];
-  });
+  // 1. Entretiens à l'échéance (équipements), hors ceux qui ont déjà un rendez-vous prévu
+  type Eq = { id: string; name: string; next_due_on: string; last_service_on: string | null; customer: Contact | null };
+  const dueRows = ((due ?? []) as unknown as Eq[]).filter((e) => e.customer);
+  const { data: prevus } = await sb.from("appointments").select("equipment_id").in("equipment_id", dueRows.map((e) => e.id)).neq("status", "cancelled").gte("starts_at", new Date().toISOString());
+  const dejaPrevu = new Set((prevus ?? []).map((p) => p.equipment_id));
+  const entretiens: Row[] = dueRows.filter((e) => !dejaPrevu.has(e.id)).map((e) => ({
+    key: e.id, c: e.customer!, plan: `/planifier?${new URLSearchParams({ client: e.customer!.id, equipement: e.id })}`,
+    why: `${e.name}${e.last_service_on ? ` · dernier entretien le ${longDate(e.last_service_on)}` : ""} · ${e.next_due_on < today ? "échéance dépassée depuis le" : "échéance le"} ${longDate(e.next_due_on)}`,
+    text: `${hello(e.customer!)}L’entretien de votre ${e.name.toLowerCase()} arrive à échéance le ${longDate(e.next_due_on)}. Quelles sont vos disponibilités pour que nous passions ? Vous pouvez aussi faire votre demande ici :\n${url}${sign}`,
+  }));
 
   // 0. Devis envoyés restés sans réponse (retrouvés par l'IA dans la boîte mail)
   const quoteRows = (quotes ?? []) as { id: string; customer_id: string; sent_on: string; subject: string | null; amount_cents: number | null }[];
@@ -62,22 +56,14 @@ export default async function Relances({ searchParams }: { searchParams: Promise
     return [{
       key: q.id, c, quote: q.id,
       why: [`Devis envoyé le ${longDate(q.sent_on)}`, q.subject, q.amount_cents != null && (q.amount_cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" }), `sans réponse depuis ${days} jours`].filter(Boolean).join(" · "),
-      text: `${hello(c)}Je me permets de revenir vers vous au sujet du devis${objet} envoyé le ${longDate(q.sent_on)}. Avez-vous pu le regarder ? Je reste disponible pour en parler, ou vous pouvez choisir directement une date d’intervention ici :\n${url}${sign}`,
+      text: `${hello(c)}Je me permets de revenir vers vous au sujet du devis${objet} envoyé le ${longDate(q.sent_on)}. Avez-vous pu le regarder ? Je reste disponible pour en parler, ou vous pouvez faire votre demande d’intervention ici :\n${url}${sign}`,
     }];
   });
-
-  // 2. Demandes restées sans créneau
-  const waitingRows = ((waiting ?? []) as unknown as { id: string; created_at: string; message: string | null; customer: Contact | null }[]).filter((r) => r.customer);
-  const sansReponse: Row[] = waitingRows.map((r) => ({
-    key: r.id, c: r.customer!, about: r.message,
-    why: `Demande du ${longDate(r.created_at.slice(0, 10))} : le client n’a pas encore choisi de créneau`,
-    text: `${hello(r.customer!)}Je reviens vers vous suite à votre demande. Vous pouvez toujours choisir le créneau qui vous convient ici :\n${url}${sign}`,
-  }));
 
   // 3. Prospects sans aucun rendez-vous (hors ceux déjà listés ci-dessus)
   const pIds = (prospects ?? []).map((p) => p.id as string);
   const { data: withAppt } = await sb.from("appointments").select("customer_id").in("customer_id", pIds).neq("status", "cancelled"); // un rendez-vous annulé ou refusé n'empêche pas la relance
-  const skip = new Set([...(withAppt ?? []).map((a) => a.customer_id), ...waitingRows.map((r) => r.customer!.id)]);
+  const skip = new Set((withAppt ?? []).map((a) => a.customer_id));
   // De quoi il s'agit : la dernière demande du prospect (résumé de l'IA ou message du client).
   const { data: lastAsk } = await sb.from("requests").select("customer_id, message").in("customer_id", pIds).not("message", "is", null).order("created_at", { ascending: false });
   const about = new Map<string, string>();
@@ -85,13 +71,12 @@ export default async function Relances({ searchParams }: { searchParams: Promise
   const aRelancer: Row[] = ((prospects ?? []) as (Contact & { created_at: string })[]).filter((p) => !skip.has(p.id)).map((p) => ({
     key: p.id, c: p, about: about.get(p.id),
     why: `Prospect depuis le ${longDate(p.created_at.slice(0, 10))}, sans rendez-vous`,
-    text: `${hello(p)}Avez-vous toujours besoin d’une intervention ? Vous pouvez choisir le créneau qui vous convient ici :\n${url}${sign}`,
+    text: `${hello(p)}Avez-vous toujours besoin d’une intervention ? Vous pouvez faire votre demande ici :\n${url}${sign}`,
   }));
 
   const sections = [
     { title: "Devis sans réponse", empty: "Aucun devis en attente depuis plus de 7 jours. Ils sont retrouvés par l’IA dans votre boîte mail (Paramètres).", rows: devis, subject: "Votre devis" },
-    { title: "Entretiens à prévoir", empty: "Aucun entretien à l’échéance. Réglez « À refaire » dans Prestations (ex. entretien chaudière : tous les ans).", rows: entretiens, subject: "Votre entretien" },
-    { title: "Demandes sans réponse du client", empty: "Aucune demande en attente depuis plus de 2 jours.", rows: sansReponse, subject: "Votre demande" },
+    { title: "Entretiens à prévoir", empty: "Aucune échéance d’entretien dans le mois. Les équipements se suivent depuis les fiches clients (page Entretiens).", rows: entretiens, subject: "Votre entretien" },
     { title: "Prospects à relancer", empty: "Aucun prospect sans rendez-vous depuis plus d’une semaine.", rows: aRelancer, subject: "Votre projet" },
   ];
   const total = sections.reduce((n, s) => n + s.rows.length, 0);
@@ -102,7 +87,7 @@ export default async function Relances({ searchParams }: { searchParams: Promise
       <Card className="space-y-2">
         <h1 className="text-2xl font-bold">À relancer</h1>
         <p className="text-sm text-muted">
-          {total ? `${total} ${total > 1 ? "personnes à relancer" : "personne à relancer"} aujourd’hui.` : "Personne à relancer aujourd’hui."} Chaque message est déjà rédigé, avec votre lien de réservation : il part de votre messagerie ou de vos SMS.
+          {total ? `${total} ${total > 1 ? "personnes à relancer" : "personne à relancer"} aujourd’hui.` : "Personne à relancer aujourd’hui."} Chaque message est déjà rédigé, avec le lien de votre formulaire de demande : il part de votre messagerie ou de vos SMS.
         </p>
       </Card>
       {sections.map((s) => (
@@ -120,7 +105,7 @@ export default async function Relances({ searchParams }: { searchParams: Promise
               </div>
               <div className="flex flex-wrap gap-2">
                 <ReplyButtons email={r.c.email} phone={r.c.phone} subject={`${s.subject} — ${org.name}`} text={r.text} verb="Relancer" />
-                <Link href={`/agenda/nouveau?client=${r.c.id}${r.service ? `&service=${r.service}` : ""}`} className={`${secondaryBtn} flex items-center gap-2 text-sm`}><CalendarPlus size={16} aria-hidden />Créer le rendez-vous</Link>
+                <Link href={r.plan ?? `/planifier?client=${r.c.id}`} className={`${secondaryBtn} flex items-center gap-2 text-sm`}><CalendarPlus size={16} aria-hidden />Planifier</Link>
                 {r.quote && (
                   <form action={closeQuote}><input type="hidden" name="id" value={r.quote} />
                     <button className={`${secondaryBtn} flex items-center gap-2 text-sm`}><Check size={16} aria-hidden />C’est réglé</button></form>

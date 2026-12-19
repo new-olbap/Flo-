@@ -1,8 +1,8 @@
 export const inputCls =
-  "w-full border border-line bg-surface px-4 py-3 text-sm outline-none transition placeholder:text-muted focus:border-ink/40 focus:ring-2 focus:ring-black/10";
+  "w-full border border-line px-4 py-3 text-sm outline-none transition placeholder:text-muted bg-white focus:border-brand focus:ring-2 focus:ring-brand/20";
 const btn = "px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98]";
-export const primaryBtn = `${btn} bg-ink text-bg hover:opacity-90`;
-export const secondaryBtn = `${btn} border border-line bg-surface text-ink hover:bg-black/5`;
+export const primaryBtn = `${btn} bg-brand text-white hover:opacity-90`;
+export const secondaryBtn = `${btn} border border-line bg-white text-ink hover:bg-surface`;
 export const buttonCls = `${primaryBtn} w-full py-3`;
 
 export function Field({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {

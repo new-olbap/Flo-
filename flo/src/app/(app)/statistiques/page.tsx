@@ -19,7 +19,7 @@ function Bars({ rows }: { rows: [string, number][] }) {
       {rows.map(([label, n]) => (
         <li key={label} className="grid grid-cols-[minmax(0,10rem)_1fr_2.5rem] items-center gap-3 text-sm">
           <span className="truncate">{label}</span>
-          <span className="h-2 bg-surface"><span className="block h-full bg-ink" style={{ width: `${(n / max) * 100}%` }} /></span>
+          <span className="h-2 bg-surface"><span className="block h-full bg-brand" style={{ width: `${(n / max) * 100}%` }} /></span>
           <span className="text-right font-semibold">{n}</span>
         </li>
       ))}
@@ -75,7 +75,7 @@ export default async function Statistiques({ searchParams }: { searchParams: Pro
         <nav className="flex gap-1" aria-label="Période">
           {(Object.keys(PERIODES) as Periode[]).map((p) => (
             <Link key={p} href={`/statistiques?p=${p}`} aria-current={p === periode ? "page" : undefined}
-              className={`px-3 py-2 text-sm font-medium ${p === periode ? "bg-ink text-bg" : "bg-surface text-muted hover:text-ink"}`}>{PERIODES[p].label}</Link>
+              className={`px-3 py-2 text-sm font-medium ${p === periode ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`}>{PERIODES[p].label}</Link>
           ))}
         </nav>
       </Card>
@@ -96,7 +96,7 @@ export default async function Statistiques({ searchParams }: { searchParams: Pro
           {serie.map(([b, n]) => (
             <div key={b} className="group relative flex h-full flex-1 flex-col justify-end" title={`${parMois ? fmt(b, { month: "long", year: "numeric" }) : `Semaine du ${fmt(b, { day: "numeric", month: "short" })}`} : ${n}`}>
               <span className="mb-1 text-center text-xs text-muted opacity-0 group-hover:opacity-100">{n}</span>
-              <span className="block bg-ink transition-[height]" style={{ height: `${(n / maxSerie) * 85}%`, minHeight: n ? 2 : 0 }} />
+              <span className="block bg-brand transition-[height]" style={{ height: `${(n / maxSerie) * 85}%`, minHeight: n ? 2 : 0 }} />
             </div>
           ))}
         </div>

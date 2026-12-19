@@ -1,4 +1,4 @@
-# FLO — prototype du dashboard
+# Homeco Maintenance (ex-FLO)
 
 Étape 02 du plan : dashboard interactif avec données fictives (style **Coral Glass**).
 
@@ -173,7 +173,7 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - **Devis** (menu Devis, ou « + Devis » sur une fiche client) : numérotés 1, 2, 3… par entreprise, jusqu’à 8 lignes, TVA 0 % (mention art. 293 B du CGI), 5,5, 10 ou 20 %. Signature « Bon pour accord » sur place, ou PDF à envoyer ; une fois accepté, « Planifier les travaux » ouvre un rendez-vous prérempli.
 - Supprimer un client (RGPD) supprime aussi ses bons et ses devis ; l’export JSON du client les contient.
 - Vérifier les calculs : `npx -y tsx src/lib/devis.check.mjs` doit afficher `OK : devis`.
-- Pas encore : envoi du devis par e-mail depuis Flo (le PDF s’envoie à la main), factures. Dans la Tournée, le bouton « J’arrive » ouvre un SMS prérempli sur le téléphone, sans frais.
+- Dans la Tournée, le bouton « J’arrive » ouvre un SMS prérempli sur le téléphone, sans frais.
 
 ## Devis signés en ligne, factures, assurance (migration 0021)
 
@@ -191,3 +191,14 @@ Page `/tournee` : les rendez-vous du jour d'une personne (ou de toute l'équipe)
 - **Avoir** : sur une facture, « Annuler cette facture par un avoir » (taper ANNULER). Flo crée l’avoir (numéro suivant, mêmes lignes, « Annulation de la facture n° X »), la facture passe « Annulée » et le devis peut être refacturé. Pas d’avoir partiel : annuler puis refaire la bonne facture.
 - **Envoyer la facture** : lien à copier, e-mail, SMS ou WhatsApp. Le client ouvre `/f/<jeton>` sans compte et l’enregistre en PDF.
 - **Alerte « devis signé »** : quand un client signe en ligne, le propriétaire et les administrateurs reçoivent un e-mail. Il faut `CRON_SECRET` (Vercel, même valeur que dans la base, voir migration 0014) et Brevo ; sinon, le devis signé se voit seulement dans Devis.
+
+## Homeco Maintenance : équipements, rappels d’échéance, demandes, technicien, catalogue (migration 0023)
+
+1. Supabase > **SQL Editor** : exécuter `supabase/migrations/0023_homeco_maintenance.sql`, puis le test `supabase/tests/homeco.sql` : doit afficher `OK : Homeco Maintenance vérifié`.
+
+- **Équipements** (fiche client > « Équipements et sites », page **Entretiens**) : site, modèle, n° de série, dernier entretien, fréquence en mois, prochaine échéance (calculée si vide, modifiable). Tri par échéance ou par secteur (code postal). Sur le bon d’intervention, « Entretien réalisé » met à jour la date et la prochaine échéance.
+- **Rappel un mois avant** : le cron quotidien `/api/cron/rappels` envoie un SMS (mobile) et un e-mail au client, une seule fois par échéance, s’il n’a pas déjà un rendez-vous à venir sur cet équipement. Le texte dit qu’aucun rendez-vous n’est fixé et invite à appeler. Il faut « Messages automatiques » coché (Paramètres), `CRON_SECRET`, Brevo (`BREVO_API_KEY`, `MAIL_FROM`).
+- **Demandes** : le lien public `/r/<slug>` est un formulaire Entretien / SAV (pas d’installation, pas de créneau choisi par le client) ; une demande prise au téléphone se saisit dans Demandes. Une demande n’est jamais un rendez-vous.
+- **Planifier** : propose le technicien dont la journée accueille le mieux l’intervention (créneau libre, trajet depuis le rendez-vous précédent ou le domicile, détour, temps pour rejoindre le suivant). Le bureau choisit ; rien n’est réservé automatiquement. Renseigner l’adresse de départ de chaque technicien dans **Équipe**. Les trajets sont estimés à vol d’oiseau (×1,3, 45 km/h).
+- **Catalogue** : importer un fichier Excel `.xlsx` ou CSV (référence, désignation, marque, prix d’achat, prix de vente ; 4 Mo max). L’import remplace tout le catalogue. Dans un devis, taper un mot propose les articles ; le prix n’est repris que s’il existe dans le fichier, rien n’est inventé.
+- Vérifications locales : `npx -y tsx src/lib/catalogue.check.mjs` et `npx -y tsx src/lib/affectation.check.mjs`.

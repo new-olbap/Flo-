@@ -9,5 +9,5 @@ export async function setBookingEnabled(fd: FormData) {
   const sb = await createClient();
   const { data } = await sb.from("organizations").update({ booking_enabled: on }).eq("id", session.organization!.id).select("id");
   if (!data?.length) go("/reservations", "erreur", "Modification impossible.");
-  go("/reservations", "info", on ? "Réservation en ligne ouverte." : "Réservation en ligne fermée : la page n’est plus accessible.");
+  go("/reservations", "info", on ? "Formulaire de demande ouvert." : "Formulaire fermé : la page n’est plus accessible.");
 }

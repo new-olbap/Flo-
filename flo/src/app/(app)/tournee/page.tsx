@@ -31,7 +31,7 @@ export default async function Tournee({ searchParams }: { searchParams: Promise<
   const gain = actuel - longueur(ordre.map((i) => situes[i].p), home);
   const adresses = rdv.flatMap((a) => (a.customer_address ? [a.customer_address] : []));
   const url = (d: string, q = qui) => `/tournee?date=${d}&qui=${q}`;
-  const pill = (on: boolean) => `px-3 py-2 text-sm font-medium ${on ? "bg-ink text-bg" : "bg-surface text-muted hover:text-ink"}`;
+  const pill = (on: boolean) => `px-3 py-2 text-sm font-medium ${on ? "bg-brand text-white" : "bg-surface text-muted hover:text-ink"}`;
 
   return (
     <main className="space-y-5">
