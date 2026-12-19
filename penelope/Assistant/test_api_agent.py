@@ -75,6 +75,9 @@ with patch.object(extrabat,'call',extrabat_demo.call),patch.object(extrabat,'DEM
  api_agent.catalog['at']=-1e9
  assert [c['prenom'] for c in api_agent.chercher_client({'terme':'vidal'})]==['Louis','Jeanne']
  assert [a['code'] for a in api_agent.chercher_article({'terme':'ballon'})]==['BAL150','BAL200']
+ assert 'Aucun client trouvé pour « Dupont »' in api_agent.chercher_client({'terme':'Dupont'})['resultat']
+ assert 'Aucun article' in api_agent.chercher_article({'terme':'pompe à chaleur'})['resultat']
+ assert api_agent.parametres_client({})['client-statuts']==['Client','Prospect']
  request,recap=api_agent.creer_devis({'client_id':101,'titre':'Ballon 200 L','lignes':[{'article_id':2,'quantite':1},{'article_id':7,'quantite':2}]})
  assert 'Total : 563.00 € HT · 56.30 € TVA · 619.30 € TTC' in recap
  assert '2 × MO Main-d’œuvre (heure) · 52.00 € HT · TVA 10 % · 104.00 € HT' in recap
