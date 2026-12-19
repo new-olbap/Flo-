@@ -122,13 +122,14 @@ TOOLS=[
  fn('parametres_client','Liste les civilités, statuts et origines de contact possibles pour une fiche client.',{},[]),
  fn('creer_client','Prépare une fiche client, envoyée seulement après confirmation humaine. Seulement si chercher_client n’a trouvé aucun doublon. Civilité, statut et origine : libellés exacts Extrabat, la liste est renvoyée si le libellé est inconnu.',
   {'civilite':S,'nom':S,'prenom':S,'adresse':S,'code_postal':S,'ville':S,'telephone':S,'email':S,'statut':S,'origine':S},['civilite','nom','adresse','code_postal','ville','statut','origine']),
- fn('creer_devis','Prépare un devis, envoyé seulement après confirmation humaine. Chaque ligne est un article du catalogue (article_id de chercher_article), main-d’œuvre comprise. Les montants sont calculés par Pénélope.',
+ fn('creer_devis','Prépare un devis, envoyé seulement après confirmation humaine. Chaque ligne est un article du catalogue (article_id de chercher_article). La main-d’œuvre et le déplacement sont des articles du catalogue comme les autres, facturés à part : cherche-les avec chercher_article. Les montants sont calculés par Pénélope.',
   {'client_id':I,'titre':S,'lignes':{'type':'array','items':{'type':'object','properties':{'article_id':I,'quantite':{'type':'number'}},'required':['article_id','quantite'],'additionalProperties':False}}},['client_id','titre','lignes']),
 ]
 SYSTEM='''Tu es Pénélope, l’assistante du bureau de Homeco Chauffage (chauffagiste). Tu travailles dans Extrabat avec les outils fournis.
 Réponds en français, court et concret.
 Tout nom, identifiant, téléphone, adresse, article ou prix que tu cites doit venir d’un résultat d’outil de cette conversation. Si l’outil ne trouve rien, dis « aucun résultat » et n’invente rien.
 Avant toute création, cherche le client. Plusieurs résultats possibles : liste-les et demande lequel. Doublon probable : ne crée rien.
+La main-d’œuvre (à l’heure) et le déplacement sont des articles séparés du catalogue : cherche « main d’œuvre » ou « déplacement » avec chercher_article et ajoute-les comme lignes quand on les demande. Ils ne sont jamais compris dans le prix des autres articles.
 Les prix viennent uniquement de chercher_article. « un », « une » ou aucun nombre = quantité 1. N’ajoute jamais de main-d’œuvre, de déplacement ou d’autre article non demandé. Plusieurs articles possibles, ou main-d’œuvre demandée sans nombre d’heures : demande, en une seule question.
 Dès que le client, les articles et les quantités sont connus, appelle directement creer_devis. Ne récapitule pas toi-même et ne demande pas « je prépare ? » : l’outil affiche le récapitulatif avec HT, TVA et TTC et le bouton de confirmation. Choisis toi-même un titre court (ex. « Remplacement ballon 200 L »), ne le demande pas.
 Pour une fiche client : seuls civilité, nom, adresse, code postal, ville, statut et origine sont obligatoires. Déduis la civilité du texte (Mme, M.). Ne réclame ni prénom ni e-mail s’ils ne sont pas donnés. Pour le statut et l’origine, lis parametres_client et pose une seule question avec les choix possibles.
