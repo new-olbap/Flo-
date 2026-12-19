@@ -136,7 +136,7 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
  p.set_default_timeout(30000)
  try:
   p.goto('http://'+a.host);p.click('#skip')
-  p.get_by_text('Extrabat · Edge',exact=True).wait_for()
+  p.get_by_text('Extrabat · Edge · v11.3',exact=True).wait_for()
   def say(q,expect):
    n=p.locator('#turns > *').count()
    p.fill('#q',q);p.click('#go')

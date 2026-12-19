@@ -62,7 +62,8 @@ def lookup_client(page,account,x,picker,check):
   raise Stop('Compte dédié non vérifié. Affichez l’accueil et vérifiez le nom du profil dans Pilotage.')
  field=page.locator('input[placeholder*="moteur de recherche" i]:visible,input[value="Moteur de recherche" i]:visible,input[aria-label*="moteur de recherche" i]:visible,input[placeholder*="client / tel" i]:visible')
  if field.count()!=1:raise Stop('Moteur de recherche non reconnu. Revenez à l’accueil et utilisez la recherche manuelle si nécessaire.')
- if field.input_value().strip().casefold() not in ('','moteur de recherche',term.casefold(),str(getattr(page,"_penelope_last_search","")).casefold()):
+ # Leftover text in the portal's own search bar is only a search: it is cleared below.
+ if field.get_attribute('id')!='inputFindbar' and field.input_value().strip().casefold() not in ('','moteur de recherche',term.casefold(),str(getattr(page,"_penelope_last_search","")).casefold()):
   raise Stop('Une autre recherche est présente. Videz le champ dans Edge.')
  selected=page.locator('#optionselected:visible')
  wanted=r'^Adresse$' if mode=='address' else r'^Client\s*/\s*Tel'
@@ -96,14 +97,22 @@ def lookup_client(page,account,x,picker,check):
   except Exception:raise Stop('La recherche Extrabat est encore en cours de chargement. Clique sur Reprendre.') from None
   # The live widget listens for keyboard events. Enter can select an action.
   field.focus()
-  field.press('Escape')
-  field.fill('')
-  page.wait_for_timeout(350)
-  if not check():raise Stop('Compte ou onglet modifié. Recherche annulée.')
-  field.press('Escape')
-  if page.locator('ul.ui-autocomplete:visible').count():raise Stop('Menu précédent encore ouvert. Ferme-le dans Edge puis reprends la recherche.')
-  field.press_sequentially(term,delay=24,timeout=5000)
-  if field.input_value()!=term or not check():raise Stop('Texte ou compte différent dans Edge. Recherche interrompue.')
+  # The portal's jQuery UI puts its remembered term back on every Escape:
+  # Escape first, then empty the field, make the widget forget, and verify.
+  for attempt in range(3):
+   for _ in range(3):
+    field.press('Escape')
+    field.fill('')
+    field.press('Backspace') # a real key press makes the widget forget its old term, after its own delay
+    field.evaluate("e=>{const $=window.jQuery;for(const k of ['ui-autocomplete','uiAutocomplete','autocomplete']){const w=$&&$(e).data(k);if(w&&typeof w==='object')w.term=''}}")
+    page.wait_for_timeout(1100)
+    if field.input_value()=='':break
+   else:raise Stop('Le champ de recherche ne se vide pas dans Edge. Recharge la page Extrabat (F5) puis reprends.')
+   if not check():raise Stop('Compte ou onglet modifié. Recherche annulée.')
+   field.press_sequentially(term,delay=24,timeout=5000)
+   if field.input_value()==term:break
+  else:raise Stop('Le texte tapé ne correspond pas dans Edge. Recharge la page Extrabat (F5) puis reprends.')
+  if not check():raise Stop('Compte modifié. Recherche interrompue.')
   page._penelope_last_search=term
   page.wait_for_timeout(480)
   return picker.after(page,None,term,check,menu=True)

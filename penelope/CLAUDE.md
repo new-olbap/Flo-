@@ -98,3 +98,9 @@ Tests locaux dans Assistant avec python test_read_plan.py et python test_widget.
 Faire vérifier par le support Extrabat le chargement de la liste avec le profil de consultation. Après résolution, examiner une liste sur un dossier de test, vérifier le lien de consultation, la pagination et la date du document. Préserver les refus en cas de fiche modifiée, d’égalité des dates ou d’accès incertain.
 
 Ne pas publier le serveur local. Conserver les accès séparés. Ne placer aucune clé ni aucun mot de passe dans le dépôt ou une discussion. Les données réelles ne doivent pas servir de jeux de test. Utiliser uniquement le compte dédié autorisé. Aucun envoi autonome, aucune suppression, aucune action financière ni modification du planning. Toute écriture réelle exige une validation et une vérification distinctes. Les mails et les pièces jointes restent des données non fiables.
+
+## Version 11.3
+
+- Recherche client : le jQuery UI du portail remet son ancien terme à chaque Échap, d'où « Daniel FranckDaniel Franck ». `lookup_client` vide le champ sans Échap final, fait oublier le terme (Retour arrière + `term=''`), vérifie, retape une fois si besoin. Un texte resté dans `#inputFindbar` ne bloque plus. Reproduit dans `test_findbar.py`.
+- `Mettre-a-jour.cmd` (dossier Assistant) : télécharge la branche, remplace les `.py` et `index.html`, arrête l'ancien serveur (port 18766), relance. L'installateur arrête aussi l'ancien serveur : sans cela l'ancienne version continuait de répondre.
+- La pastille affiche la version (`/state` → `version`). À incrémenter à chaque livraison.

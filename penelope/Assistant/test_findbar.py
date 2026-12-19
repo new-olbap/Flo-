@@ -24,11 +24,18 @@ def local(self):
    <ul class="ui-autocomplete" hidden></ul>
    <script>
    const f=document.querySelector('input'),menu=document.querySelector('ul')
-   f.onkeydown=e=>{if(e.key==='Escape')menu.hidden=true}
-   f.onkeyup=e=>{
-    if(e.key.length!==1)return
-    menu.innerHTML=(f.value==='Martin'?'<li class="ui-menu-item"><a href="/client/2">Luc Martin</a></li><li class="ui-menu-item"><a href="/client/3">Lucie Martin</a></li>':'')+'<li class="ui-menu-item" onclick="window.danger=true"><a>Ajouter un contact</a></li>'
-    menu.hidden=false
+   // Like the portal's old jQuery UI: Escape always puts the remembered term back,
+   // and the term only follows the field 600 ms after a key press.
+   let term='Ancien' // a term left by an earlier search
+   f.onkeydown=e=>{
+    if(e.key==='Escape'){f.value=term;menu.hidden=true;return}
+    setTimeout(()=>{
+     if(term===f.value)return
+     term=f.value
+     if(!term){menu.hidden=true;return}
+     menu.innerHTML=(term==='Martin'?'<li class="ui-menu-item"><a href="/client/2">Luc Martin</a></li><li class="ui-menu-item"><a href="/client/3">Lucie Martin</a></li>':'')+'<li class="ui-menu-item" onclick="window.danger=true"><a>Ajouter un contact</a></li>'
+     menu.hidden=false
+    },600)
    }
    </script>"""
   route.fulfill(content_type='text/html',body=head+html)
