@@ -1173,6 +1173,8 @@ async function edgeAction(action){
  }finally{clearInterval(timer);buttons.forEach(b=>b.disabled=false)}
 }
 $('openEdge').onclick=()=>edgeAction('start')
+// Le choix est retenu dès qu'on coche, sans devoir cliquer sur « Ouvrir Edge dédié ».
+$('edgeKeep').onchange=()=>{if($('edgeKeep').checked){localStorage.setItem('penelope.edge.name',$('account').value.trim());localStorage.removeItem('penelope.edge.optout')}else localStorage.removeItem('penelope.edge.name')}
 $('inspectEdge').onclick=()=>edgeAction('inspect')
 $('stopEdge').onclick=()=>edgeAction('off')
 $('edgeForget').onclick=()=>{
