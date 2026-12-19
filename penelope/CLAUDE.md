@@ -27,6 +27,11 @@ Sans accès API Extrabat (aucune réponse d’Extrabat), l’agent de la v10 pil
 Test : python -X utf8 Assistant\test_edge_agent.py (faux pilote, aucun navigateur)
 Simulation complète : python -X utf8 Assistant\test_simulation_edge.py (vraie page, vrai serveur, vrai pilote Edge sur un faux MyExtrabat intercepté, modèle IA scripté). Le faux portail reprend les sélecteurs attendus par le code v9 : il prouve l’enchaînement, pas la fidélité au vrai site.
 
+### Version 11.1
+- « Capture la page » : `pilot.Bridge._capture` copie la page Edge affichée (sans scripts, avec une image) dans `Assistant/Captures/`, 20 fichiers au plus, jamais envoyée. Même copie automatique quand une action Edge échoue. Sert à adapter Pénélope aux vrais écrans (fiche client, note, colonne Qté).
+- Les essais réels se font sur le client fictif « Franck Daniel Test ».
+- La pastille affiche le nombre de devis préparés dans le mois.
+
 ## Version 10
 
 Pénélope passe par l’API officielle Extrabat au lieu de piloter Edge, dès que l’accès API est enregistré et qu’un fournisseur IA est connecté. Sinon, le fonctionnement de la version 9 reste en place.

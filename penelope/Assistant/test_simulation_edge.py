@@ -4,7 +4,7 @@ Windows : Edge. Ailleurs : Chromium (moteur d'Edge)."""
 import json,os,re,tempfile,threading,functools
 from unittest.mock import patch
 from playwright.sync_api import sync_playwright,BrowserType,BrowserContext
-import agent as a,cloud,draft_fill,edge_agent
+import agent as a,cloud,draft_fill,edge_agent,pilot
 
 HEAD='<meta charset=utf-8><header style="height:40px">Pénélope – Agent IA Homeco</header>'
 FINDBAR=r"""<form onsubmit="return false"><input id="inputFindbar" class="search ui-autocomplete-input" placeholder="Moteur de recherche"><div style="display:inline" id="optionselected">Client / Tel...</div><span id="myselectArrow">▼</span>
@@ -154,6 +154,11 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
   journal=list(a.db.execute('select kind,client from actions'))
   assert journal==[('Extrabat · remplir_devis','Luc Martin · Amboise')],journal
   t=say('Ouvre son dernier devis','pièce commerciale est ouverte')
+  # Capture : la page du brouillon est copiée sans script, la fiche reste liée.
+  shot=pilot.Path(a.driver.run(dict(action='capture'),None,None)['file'])
+  html=shot.read_text(encoding='utf8')
+  shot.unlink();shot.with_suffix('.png').unlink(missing_ok=True)
+  assert 'gcn_lignes' in html and '<script' not in html.lower() and a.driver.picker.bound
   print('\n'.join(f'{who} : {text}' for who,text in transcript))
   print('\nOK simulation Edge : client introuvable, homonymes, dernier devis, coordonnées, articles, devis rempli après le clic, rien validé, journal, garde du brouillon ouvert')
  finally:

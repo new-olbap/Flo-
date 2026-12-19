@@ -15,6 +15,7 @@ class FakeBridge:
    if self.login:return {'wait':True,'notice':'Connecte-toi dans Edge. La recherche reprendra automatiquement dès que le compte sera reconnu.'}
    self.waits-=1
    return {'wait':True,'notice':'Chargement…'} if self.waits>0 else {'ready':True}
+  if a=='capture':return {'file':'C:/Captures/x.html'}
   if a=='lookup':
    if x['term']=='Inconnu':return {'searched':True,'notice':'Aucun client trouvé. Vérifie le nom dicté ou utilise une référence.'}
    return {'searched':True,'choices':[{'token':'tA','name':'Martin Alice','city':'Tours'},{'token':'tB','name':'Martin Luc','city':'Amboise'}]}
@@ -82,4 +83,5 @@ with patch.object(edge_agent.time,'sleep'):
  except extrabat.Error as e:assert 'Connecte-toi' in str(e) and len(d.calls)==1
  d.login=False;d.waits=1
  assert 'N’invente' in edge_agent.chercher_client({'terme':'Inconnu'})['consigne']
+assert 'C:/Captures/x.html' in edge_agent.capturer_page({})['resultat']
 print('OK agent Edge : recherche, homonymes, articles, devis confirmé une fois, erreurs rendues au modèle')

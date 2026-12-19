@@ -200,11 +200,28 @@ class Bridge:
   try:r=self.pool.submit(self._run,x,email).result()
   except Stop:raise
   except Exception:
+   # Trace de l'écran qui a mis Pénélope en échec, pour la réparer.
+   try:self.pool.submit(self._capture).result()
+   except Exception:pass
    if action in ('prepareLookup','lookup','chooseClient','lastQuote','contactClient','showClient','clientSAV','followSAV','priceArticle','fillQuote'):raise Stop('Page Extrabat en cours de changement ou inaccessible. Vérifie Edge puis clique sur Reprendre.') from None
    raise Stop('Interface non reconnue ou délai dépassé. Vérifiez les lignes dans Edge. Aucune répétition automatique.') from None
   if action=='select':
    with db:db.execute("update pilot_log set state='ligne relue' where id=?",(key,))
   return r
+ def _capture(self):
+  # Copie locale de la page Edge, sans scripts, pour adapter Pénélope aux vrais écrans. Jamais envoyée.
+  p=self._portal()
+  if not p or p.url=='about:blank':raise Stop('Aucune page Extrabat ouverte dans Edge.')
+  folder=Path(__file__).resolve().parent/'Captures'
+  folder.mkdir(exist_ok=True)
+  for old in sorted(folder.glob('*.html'))[:-19]:
+   old.unlink();old.with_suffix('.png').unlink(missing_ok=True)
+  path=folder/(time.strftime('%Y%m%d-%H%M%S')+'.html')
+  parts=[f'<!-- {f.url} -->\n'+re.sub(r'(?is)<script\b.*?</script>','',f.content()) for f in p.frames if not f.is_detached()]
+  path.write_text('\n'.join(parts),encoding='utf8')
+  try:p.screenshot(path=str(path.with_suffix('.png')),full_page=True)
+  except Exception:pass
+  return {'notice':'Page enregistrée','file':str(path)}
  def _close_edge(self):
   if self.browser and self.browser.is_connected():
    if self.keep:self.context.close()
@@ -249,6 +266,7 @@ class Bridge:
   return dict(wait=True,unverified=True,notice='Vérification du compte dédié. Affiche l’accueil de Pénélope dans Edge.')
  def _run(self,x,email):
   action=x['action']
+  if action=='capture':return self._capture()
   filling=getattr(self,'filling_page',None)
   if filling and not filling.is_closed() and action in ('off','forget','start') and filling.locator('#gcn_lignes:visible').count():raise Stop('Termine la relecture du devis dans Edge avant de fermer la session.')
   protected=getattr(self,'review_tab',None)

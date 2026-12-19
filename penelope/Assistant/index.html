@@ -1124,6 +1124,7 @@ async function config(path,key){
  $('provider').onchange()
  $('engine').textContent=selectedProvider?$('provider').selectedOptions[0].textContent:'IA locale'
  if(viaApi())$('workMode').textContent=apiDemo?'Extrabat · Démo':edgeAgent?'Extrabat · Edge':'Extrabat · API'
+ if(viaApi()&&r.monthQuotes)$('workMode').textContent+=' · '+r.monthQuotes+' devis ce mois'
  $('feedback').textContent=r.text??(keySaved?'Clé DeepSeek mémorisée dans Windows. Reprise automatique activée.':r.active?'Connecté pour cette session serveur.':'Modèle local sans clé.')
  }catch{$('feedback').textContent='Serveur inaccessible ou ancienne version. Relancez Pénélope.'}
  finally{$('connect').disabled=$('provider').disabled=$('off').disabled=false}
