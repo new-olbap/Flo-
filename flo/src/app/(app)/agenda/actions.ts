@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { smsBooking } from "@/lib/sms-booking";
 import { go, isSignature, isUuid, str } from "@/lib/form";
-import { isIsoDate, isTime } from "@/lib/dates";
+import { isIsoDate, isTime, plusMonths } from "@/lib/dates";
 import type { FormValues } from "./AppointmentForm";
 
 const ERRORS: Record<string, string> = {
@@ -72,7 +72,7 @@ export async function saveIntervention(fd: FormData) {
   if (!signer) back("Indiquez le nom de la personne qui signe.");
   if (!isSignature(signature)) back("Faites signer le client dans le cadre prévu.");
   const sb = await createClient();
-  const { data: a } = await sb.from("appointments").select("organization_id").eq("id", id).maybeSingle();
+  const { data: a } = await sb.from("appointments").select("organization_id, customer_id").eq("id", id).maybeSingle();
   if (!a) back("Rendez-vous introuvable.");
   const { error } = await sb.from("interventions").insert({ appointment_id: id, organization_id: a!.organization_id, report, signer_name: signer, signature });
   if (error) back(error.code === "23505" ? "Ce rendez-vous a déjà un bon signé." : "Enregistrement impossible (démo en lecture seule ?).");
@@ -80,5 +80,15 @@ export async function saveIntervention(fd: FormData) {
   const equipment = str(fd, "equipment"), day = str(fd, "day"), next = str(fd, "next_due");
   if (fd.get("entretien") === "on" && isUuid(equipment) && isIsoDate(day))
     await sb.from("equipments").update({ last_service_on: day, ...(isIsoDate(next) ? { next_due_on: next } : {}) }).eq("id", equipment);
+  // Pas encore d'équipement suivi : on le crée depuis le bon, pour que l'échéance remonte dans Entretiens et Relances.
+  const nom = str(fd, "eq_name", 120), mois = Number(str(fd, "eq_interval", 3));
+  if (fd.get("suivre") === "on" && !isUuid(equipment) && a!.customer_id && nom.length >= 2 && isIsoDate(day)) {
+    const interval = Number.isInteger(mois) && mois >= 1 && mois <= 120 ? mois : null;
+    const { data: eq } = await sb.from("equipments").insert({
+      organization_id: a!.organization_id, customer_id: a!.customer_id, name: nom, last_service_on: day,
+      interval_months: interval, next_due_on: isIsoDate(next) ? next : interval ? plusMonths(day, interval) : null,
+    }).select("id").single();
+    if (eq) await sb.from("appointments").update({ equipment_id: eq.id }).eq("id", id);
+  }
   go(`/agenda/${id}/bon`, "info", "Bon enregistré. Vous pouvez l’imprimer ou l’enregistrer en PDF.");
 }

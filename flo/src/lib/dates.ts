@@ -17,6 +17,12 @@ export const startOfMonth = (iso: string) => iso.slice(0, 8) + "01";
 export function addMonths(iso: string, n: number) {
   const d = toDate(startOfMonth(iso)); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10);
 }
+// Échéance « tous les n mois » : même jour, ramené à la fin du mois si besoin (31 janv. + 1 mois = 28 ou 29 févr.).
+export function plusMonths(iso: string, n: number) {
+  const [y, m, d] = iso.split("-").map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1));
+  const fin = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d, fin)); return t.toISOString().slice(0, 10);
+}
 export const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...opts }).format(toDate(iso));
 export const nowTimeIn = (tz: string) =>

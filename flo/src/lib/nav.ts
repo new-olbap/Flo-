@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, CalendarDays, Users, Inbox, BellRing, Link2, UsersRound,
+  LayoutDashboard, CalendarDays, CalendarRange, Users, Inbox, BellRing, Link2, UsersRound,
   BarChart3, Settings, Package, UserRoundSearch, ClipboardCheck, Tag, Route, FileText, Receipt,
   type LucideIcon,
 } from "lucide-react";
@@ -10,6 +10,7 @@ export const NAV: { href: string; label: string; icon: LucideIcon; desc: string;
   { href: "/demandes", label: "Demandes", icon: Inbox, desc: "Qualifier, attribuer, accepter ou refuser une demande." },
   { href: "/relances", label: "À relancer", icon: BellRing, desc: "Factures en retard, devis, entretiens et prospects : qui relancer, qui l’a fait et quand." },
   { href: "/agenda", label: "Agenda", icon: CalendarDays, desc: "Créer, déplacer, modifier, annuler ou confirmer un RDV." },
+  { href: "/planning", label: "Planning", icon: CalendarRange, desc: "La semaine de l’équipe, ou mon planning jour par jour." },
   { href: "/tournee", label: "Tournée", icon: Route, desc: "Les rendez-vous du jour dans l’ordre, avec l’itinéraire." },
   { href: "/planifier", label: "Planifier", icon: UserRoundSearch, desc: "Trouver le technicien pour qui l’intervention tombe le mieux." },
   { href: "/entretiens", label: "Entretiens", icon: ClipboardCheck, desc: "Équipements suivis et prochaines échéances." },
