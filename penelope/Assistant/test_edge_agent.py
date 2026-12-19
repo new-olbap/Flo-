@@ -64,9 +64,9 @@ with patch.object(edge_agent.time,'sleep'):
  seen,p=model(tool('remplir_devis',{'lignes':[{'code':'ECS','quantite':1},{'code':'mo1','quantite':2}]}))
  with p:r=edge_agent.ask('Fais le devis')
  assert r['confirm'] and not d.calls
- assert 'Client : Martin Luc · Amboise' in r['text'] and '2 × MO1' in r['text'] and 'Total prévu : 1176,00 € TTC' in r['text'] and 'corrige les quantités' in r['text']
+ assert 'Client : Martin Luc · Amboise' in r['text'] and '2 × MO1' in r['text'] and 'Total prévu : 1176,00 € TTC' in r['text']
  out,done=api_agent.confirm(r['confirm'])
- assert d.calls[-1]=={'action':'fillQuote','clientContext':'ctxtB','confirmed':True,'offers':['o-ecs','o-mo']}
+ assert d.calls[-1]=={'action':'fillQuote','clientContext':'ctxtB','confirmed':True,'offers':['o-ecs','o-mo'],'quantities':[100,200]}
  assert out['text'].startswith('Rempli dans Edge · 1000,00 € HT · 116,00 € TVA · 1116,00 € TTC') and done==('remplir_devis',done[1]) and done[1]['client']=='Martin Luc · Amboise'
  assert api_agent.confirm(r['confirm'])[1] is None and len(d.calls)==1
 

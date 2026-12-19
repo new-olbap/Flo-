@@ -31,6 +31,7 @@ DRAFT=r"""<a id="menu_devis" class="lien_menu" href="#" onclick="event.preventDe
 <script>
 const OFFERS={ECS:['Ballon ECS 200 Litres',105600],MO1:['Main d’œuvre technicien qualifié',6000],RAD1000:['Radiateur acier 1000 W',28900]}
 let ttc=0
+function sum(){ttc=[...document.querySelectorAll('#gcn_lignes tr.ligne')].reduce((t,r)=>t+Math.round(parseFloat(r.cells[11].textContent||0)*100),0);totals()}
 const money=c=>(c/100).toFixed(2)
 function totals(){const ht=Math.round(ttc/1.2);for(const [id,v] of [['ht',ht],['tva',ttc-ht],['ttc',ttc]])document.getElementById(id).textContent=money(v)}
 function add(){
@@ -41,7 +42,7 @@ function add(){
   const ul=document.getElementById('linemenu');ul.replaceChildren();ul.hidden=true
   const o=OFFERS[f.value];if(!o)return
   const li=document.createElement('li');li.textContent=o[0]+' ('+f.value+') '+money(o[1])+' € TTC'
-  li.onclick=()=>{r.cells[3].textContent=o[0];r.cells[5].textContent='1.00';r.cells[6].innerHTML='<select><option>Uté</option></select>';r.cells[8].textContent='0.00';r.cells[11].textContent=money(o[1]);f.hidden=true;ul.hidden=true;ttc+=o[1];totals();add()}
+  li.onclick=()=>{r.cells[3].textContent=o[0];r.cells[5].textContent='1.00';r.cells[5].setAttribute('name','qte');r.cells[5].contentEditable='true';r.cells[5].onblur=()=>{const q=parseFloat(r.cells[5].textContent)||0;r.cells[5].textContent=q.toFixed(2);r.cells[11].textContent=money(Math.round(o[1]*q));sum()};r.cells[6].innerHTML='<select><option>Uté</option></select>';r.cells[8].textContent='0.00';r.cells[11].textContent=money(o[1]);f.hidden=true;ul.hidden=true;ttc+=o[1];totals();add()}
   ul.append(li);ul.hidden=false
  }
 }
@@ -90,7 +91,7 @@ SCRIPT={
    lambda rs:'Deux clients : '+', '.join(f"{c['numero']}. {c['nom']} ({c['ville']})" for c in rs[-1]['choix'])+'. Lequel ?'],
  'Luc, et donne-moi aussi ses coordonnées':[lambda rs:('ouvrir_client',{'numero':edge_agent_number('Luc')}),lambda rs:('coordonnees_client',{}),
    lambda rs:('chercher_article',{'terme':'ballon 200 litres'}),lambda rs:('chercher_article',{'terme':'main d’œuvre'}),
-   lambda rs:('remplir_devis',{'lignes':[{'code':code(rs,'ballon'),'quantite':1},{'code':code(rs,'main'),'quantite':1}]})],
+   lambda rs:('remplir_devis',{'lignes':[{'code':code(rs,'ballon'),'quantite':1},{'code':code(rs,'main'),'quantite':2}]})],
  'Ouvre son dernier devis':[lambda rs:('dernier_devis',{}),lambda rs:rs[-1].get('erreur') or rs[-1].get('resultat')],
 }
 names={}
@@ -136,7 +137,7 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
  p.set_default_timeout(30000)
  try:
   p.goto('http://'+a.host);p.click('#skip')
-  p.get_by_text('Extrabat · Edge · v11.3',exact=True).wait_for()
+  p.get_by_text('Extrabat · Edge · v11.4',exact=True).wait_for()
   def say(q,expect):
    n=p.locator('#turns > *').count()
    p.fill('#q',q);p.click('#go')
@@ -161,15 +162,15 @@ with patch.object(cloud,'converse',converse),patch.object(edge_agent,'outcome',o
   t=say('Fais un devis pour Martin avec un ballon 200 litres et une heure de main d’œuvre','Lequel ?')
   assert 'Martin Luc' in t or 'Luc Martin' in t
   t=say('Luc, et donne-moi aussi ses coordonnées','Remplir un devis dans Edge')
-  assert '1056,00 € TTC' in t and '60,00 € TTC' in t and 'Total prévu : 1116,00 € TTC' in t
+  assert '1056,00 € TTC' in t and '60,00 € TTC' in t and 'Total prévu : 1176,00 € TTC' in t
   assert not do(lambda:edge.locator('#gcn_lignes').count()), 'rien dans Edge avant le clic'
   p.get_by_role('button',name='Remplir dans Edge').click()
   p.get_by_text('Rempli dans Edge ·',exact=False).wait_for()
   transcript.append(('Bureau','[clic sur Remplir dans Edge]'));transcript.append(('Pénélope',p.locator('#turns').inner_text().split('Remplissage dans Edge')[-1].split('Copier')[0].replace('Pénélope','',1).strip()))
   rows=do(lambda:edge.locator('#gcn_lignes tr.ligne').evaluate_all("rs=>rs.map(r=>[r.querySelector('input.find').value,r.cells[3].innerText,r.cells[11].innerText])"))
-  assert rows[:2]==[['ECS','Ballon ECS 200 Litres','1056.00'],['MO1','Main d’œuvre technicien qualifié','60.00']]
+  assert rows[:2]==[['ECS','Ballon ECS 200 Litres','1056.00'],['MO1','Main d’œuvre technicien qualifié','120.00']]
   assert do(lambda:edge.evaluate('!!window.bad'))==False, 'aucun clic sur Valider, Envoyer ni Ajouter un contact'
-  assert do(lambda:edge.locator('#ttc').inner_text())=='1116.00'
+  assert do(lambda:edge.locator('#ttc').inner_text())=='1176.00'
   journal=list(a.db.execute('select kind,client from actions'))
   assert journal==[('Extrabat · creer_client','Durand'),('Extrabat · remplir_devis','Luc Martin · Amboise')],journal
   t=say('Ouvre son dernier devis','pièce commerciale est ouverte')

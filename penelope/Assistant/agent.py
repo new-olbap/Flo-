@@ -234,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
     elif self.path=='/csv':result=reply(import_sav.report(raw.decode('utf8')))
     elif self.path=='/state':
      result=cloud.state()
-     if raw and 'provider' in json.loads(raw):result=dict(cloud.settings(),geminiAvailable=True,edgeReuse=True,edgeProfile=True,dedicatedProfile=local_profile_enabled and pilot.dedicated_profile() is not None,clientLookup=True,clientPicker=True,prepareLookup=True,apiAgent=True,edgeAgent=not extrabat.creds,apiDemo=extrabat.DEMO,version='11.3',monthQuotes=db.execute("select count(*) from actions where kind in ('Extrabat · remplir_devis','Extrabat · creer_devis') and at>=date('now','start of month')").fetchone()[0])
+     if raw and 'provider' in json.loads(raw):result=dict(cloud.settings(),geminiAvailable=True,edgeReuse=True,edgeProfile=True,dedicatedProfile=local_profile_enabled and pilot.dedicated_profile() is not None,clientLookup=True,clientPicker=True,prepareLookup=True,apiAgent=True,edgeAgent=not extrabat.creds,apiDemo=extrabat.DEMO,version='11.4',monthQuotes=db.execute("select count(*) from actions where kind in ('Extrabat · remplir_devis','Extrabat · creer_devis') and at>=date('now','start of month')").fetchone()[0])
     elif self.path=='/pilot':
      x=json.loads(raw)
      selected=exchange.selected if exchange.enabled else None

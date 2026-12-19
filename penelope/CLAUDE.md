@@ -104,3 +104,9 @@ Ne pas publier le serveur local. Conserver les accès séparés. Ne placer aucun
 - Recherche client : le jQuery UI du portail remet son ancien terme à chaque Échap, d'où « Daniel FranckDaniel Franck ». `lookup_client` vide le champ sans Échap final, fait oublier le terme (Retour arrière + `term=''`), vérifie, retape une fois si besoin. Un texte resté dans `#inputFindbar` ne bloque plus. Reproduit dans `test_findbar.py`.
 - `Mettre-a-jour.cmd` (dossier Assistant) : télécharge la branche, remplace les `.py` et `index.html`, arrête l'ancien serveur (port 18766), relance. L'installateur arrête aussi l'ancien serveur : sans cela l'ancienne version continuait de répondre.
 - La pastille affiche la version (`/state` → `version`). À incrémenter à chaque livraison.
+
+## Version 11.4
+
+- Remplissage du devis confirmé sur le vrai Extrabat (19/12/2026, capture 185057 : ligne `BALLONECS200L`, 880,00 HT / 1056,00 TTC).
+- Quantités : après le choix de l'article, `td[name=qte]` devient `contenteditable`. `draft_fill.fill` reçoit `quantities` (centièmes), sélectionne la case, tape la valeur, Tab, puis relit la ligne et les totaux (un centime d'écart admis par unité, Extrabat arrondit sur le HT). Vu en simulation seulement.
+- Reste à faire : notes/actions sur la fiche (`//clients/actions/index/<id>`, formulaire d'ajout jamais vu).

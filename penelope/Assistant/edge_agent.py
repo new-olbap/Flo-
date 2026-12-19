@@ -90,13 +90,13 @@ def remplir_devis(a):
  ctx=bound()
  lines=a['lignes']
  require(isinstance(lines,list) and 1<=len(lines)<=10,'De 1 à 10 lignes.')
- offers,recap,total,more=[],[],Decimal(0),False
+ offers,qtys,recap,total=[],[],[],Decimal(0)
  for line in lines:
   p=found.get(str(line['code']).casefold())
   require(p,f"Article {line['code']} non lu pour ce client. Cherche-le avec chercher_article.")
   qty=Decimal(str(line.get('quantite',1)))
   require(0<qty<=999 and qty==qty.quantize(Decimal('.01')),'Quantité à vérifier.')
-  more|=qty!=1
+  qtys.append(int(qty*100))
   offers.append(p['offerId'])
   price=Decimal(p['cents'])/100
   total+=price*qty
@@ -106,9 +106,7 @@ def remplir_devis(a):
  a['client']=label
  head=['Remplir un devis dans Edge (brouillon, rien n’est validé ni envoyé)','Client : '+label]
  tail=[f'Total prévu : {eur(total)} € TTC']
- # shortcut: draft_fill saisit une unité par ligne ; saisir la quantité exige de connaître la colonne Qté réelle.
- if more:tail.append('Pénélope saisit une unité par ligne : corrige les quantités dans Edge avant d’enregistrer.')
- return (ctx[4],offers),'\n'.join(head+recap+tail)
+ return (ctx[4],offers,qtys),'\n'.join(head+recap+tail)
 
 def creer_client(a):
  d={k:' '.join(str(a.get(k) or '').split()) for k in ('civilite','nom','prenom','adresse','code_postal','ville','telephone','email','statut')}
@@ -132,8 +130,8 @@ def execute(request,recap):
    r=call(dict(action='fillClient',client=request['client'],confirmed=True))
   except extrabat.Error as e:return {'text':str(e)+' Vérifie Edge avant de recommencer.'},False
   return {'text':r['notice']+'\n\n'+recap.split('\n',1)[1],'done':True},True
- token,offers=request
- try:r=call(dict(action='fillQuote',clientContext=token,confirmed=True,offers=offers))
+ token,offers,qtys=request
+ try:r=call(dict(action='fillQuote',clientContext=token,confirmed=True,offers=offers,quantities=qtys))
  except extrabat.Error as e:return {'text':str(e)+' Vérifie Edge avant de recommencer.'},False
  found.clear()
  if r.get('filled'):

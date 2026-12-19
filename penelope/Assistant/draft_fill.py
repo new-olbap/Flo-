@@ -57,12 +57,16 @@ def inspect_rows(page):
  return {ref:f.value.trim()||v(2),label:v(3),qty:v(5),unit:c[6].querySelector('select')?.selectedOptions[0]?.innerText.trim(),ht:v(7),discount:v(8),total:v(11)}
 })""")
 
-def verify_rows(rows,products):
+def slack(q):return 0 if q==100 else -(-q//100) # Extrabat arrondit sur le HT : un centime d'écart admis par unité
+
+def verify_rows(rows,products,qtys=None):
+ # qtys : quantités attendues en centièmes, 100 (une unité) par défaut.
  if len(rows) not in (len(products),len(products)+1) or not all(rows):return False
  if len(rows)>len(products) and any(rows[-1].get(k) for k in ('ref','label','qty','total')):return False
- for line,product in zip(rows,products):
+ for i,(line,product) in enumerate(zip(rows,products)):
+  q=qtys[i] if qtys and i<len(qtys) else 100
   if line['ref']!=product['ref'] or norm(line['label'])!=norm(product['label']):return False
-  if line.get('unit') not in ('Uté','U','Unité','Pièce') or cents(line['qty'])!=100 or cents(line['discount'])!=0 or cents(line['total'])!=product['cents']:return False
+  if line.get('unit') not in ('Uté','U','Unité','Pièce') or cents(line['qty'])!=q or cents(line['discount'])!=0 or abs(cents(line['total'])-product['cents']*q//100)>slack(q):return False
  return True
 
 def wait(page,condition,reason):
@@ -74,6 +78,8 @@ def wait(page,condition,reason):
 def fill(driver,page,x,check,dbfile=None):
  ctx=driver.picker.bound
  products=resolve(driver,ctx,x)
+ qtys=x.get('quantities') or [100]*len(products)
+ require(isinstance(qtys,list) and len(qtys)==len(products) and all(type(q) is int and 1<=q<=99900 for q in qtys),'Quantités à vérifier.')
  dbfile=dbfile or Path(__file__).with_name('quote_attempts.sqlite')
  def identity():
   page.mouse.wheel(0,-8000)
@@ -101,7 +107,7 @@ def fill(driver,page,x,check,dbfile=None):
   for i,product in enumerate(products):
    identity()
    rows=inspect_rows(page)
-   require(active() and len(rows)==i+1 and verify_rows(rows,products[:i]),'Le formulaire n’est pas vierge ou les lignes ont changé.')
+   require(active() and len(rows)==i+1 and verify_rows(rows,products[:i],qtys),'Le formulaire n’est pas vierge ou les lignes ont changé.')
    field=page.locator('#gcn_lignes tr.ligne:visible input.find').nth(i)
    require(field.input_value()=='' and not page.locator('ul.ui-autocomplete:visible').count(),'Champ article occupé.')
    field.click(timeout=3000)
@@ -116,15 +122,24 @@ def fill(driver,page,x,check,dbfile=None):
    opt=options.nth(indexes[0])
    require(article_prices([opt.inner_text()],product['ref'])==[product],'Suggestion modifiée.')
    opt.click(timeout=3000)
-   wait(page,lambda:active() and verify_rows(inspect_rows(page),products[:i+1]),'Vérifie la quantité, le prix ou l’unité de la ligne.')
+   one=qtys[:i]+[100]
+   wait(page,lambda:active() and verify_rows(inspect_rows(page),products[:i+1],one),'Vérifie la quantité, le prix ou l’unité de la ligne.')
+   if qtys[i]!=100:
+    cell=page.locator('#gcn_lignes tr.ligne:visible').nth(i).locator('td[name=qte][contenteditable=true]')
+    require(cell.count()==1 and check(),'Case Quantité non reconnue : la ligne est restée à 1, corrige-la dans Edge.')
+    cell.click(timeout=3000)
+    cell.evaluate("e=>{const r=document.createRange();r.selectNodeContents(e);const s=getSelection();s.removeAllRanges();s.addRange(r)}")
+    page.keyboard.type(f'{qtys[i]/100:.2f}',delay=40)
+    page.keyboard.press('Tab')
+    wait(page,lambda:active() and verify_rows(inspect_rows(page),products[:i+1],qtys),'La quantité saisie ou le total de la ligne ne correspond pas. Vérifie la ligne dans Edge.')
   identity()
-  require(active() and verify_rows(inspect_rows(page),products),'Les lignes ont changé.')
+  require(active() and verify_rows(inspect_rows(page),products,qtys),'Les lignes ont changé.')
   totals=[]
   for keylabel in ('Total HT :','Total TVA :','Total TTC :'):
    el=page.get_by_text(keylabel,exact=True).and_(page.locator('label:visible'))
    require(el.count()==1,'Total non identifiable.')
    totals.append(cents(el.evaluate('e=>e.nextElementSibling.innerText')))
-  require(sum(totals[:2])==totals[2]==sum(p['cents'] for p in products),'Totaux différents des prix proposés.')
+  require(sum(totals[:2])==totals[2] and abs(totals[2]-sum(p['cents']*q//100 for p,q in zip(products,qtys)))<=sum(slack(q) for q in qtys),'Totaux différents des prix proposés.')
   with closing(sqlite3.connect(dbfile)) as db,db:db.execute("update attempts set status='relu' where id=?",(key,))
   page.bring_to_front()
   return dict(filled=True,totals=totals,notice='Devis rempli et relu dans Edge. Vérifie le site, les unités et la TVA. Aucun clic sur Valider, Enregistrer ou Envoyer.')
