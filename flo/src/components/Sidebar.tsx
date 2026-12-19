@@ -2,31 +2,29 @@
 import { useEffect, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, LayoutDashboard, LogOut, Menu, Plus, Users, X } from "lucide-react";
-import { NAV } from "@/lib/nav";
+import { CalendarRange, ClipboardCheck, LayoutDashboard, LogOut, Menu, Plus, X } from "lucide-react";
+import { MENU, REGLAGES, isActive } from "@/lib/nav";
 import { signOut } from "@/lib/actions";
 import Logo from "@/components/Logo";
 import type { Role } from "@/lib/supabase/server";
-
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
 
 // Ordinateur : colonne collée à gauche. Mobile : barre de 5 boutons en bas + panneau « Plus ».
 export default function Sidebar({ orgName, role, newRequests }: { orgName: string; role: Role; newRequests: number }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]); // referme le panneau après navigation
-  const nav = NAV.filter((n) => !n.ownerOnly || role === "owner");
-  const more = nav.filter((n) => !["/", "/agenda", "/clients"].includes(n.href));
+  const nav = MENU.filter((n) => !n.ownerOnly || role === "owner");
+  const bas = ["/", "/planning", "/entretiens"]; // barre du bas sur téléphone ; le reste dans « Plus »
+  const more = [...nav.filter((n) => !bas.includes(n.href)), ...REGLAGES];
 
   return (
     <>
       <nav aria-label="Navigation principale" className="fixed left-0 top-0 z-20 hidden h-screen print:!hidden w-64 flex-col gap-1 overflow-y-auto rounded-none border-r border-line bg-white p-4 md:flex">
         <Link href="/" className="px-3 pb-6 pt-2">
           <Logo size={36} />
-          <span className="mt-3 block truncate text-xs font-medium text-muted">{orgName}</span>
         </Link>
-        {nav.map(({ href, label, icon: Icon }) => {
-          const active = isActive(path, href);
+        {nav.map(({ href, label, icon: Icon, aussi }) => {
+          const active = isActive(path, { href, aussi });
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined}
               className={`group flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-brand/10 font-semibold text-brand" : "text-muted hover:bg-surface hover:text-ink"} rounded-lg`}>
@@ -40,15 +38,14 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
       </nav>
 
       <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 print:hidden border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {[{ href: "/", label: "Accueil", icon: LayoutDashboard }, { href: "/agenda", label: "Agenda", icon: CalendarDays }].map(({ href, label, icon: Icon }) => (
-          <MobileItem key={href} href={href} label={label} active={isActive(path, href)}><Icon size={22} aria-hidden /></MobileItem>
-        ))}
-        <Link href="/agenda/nouveau" aria-label="Nouveau rendez-vous" className="flex items-center justify-center py-2">
+        <MobileItem href="/" label="Accueil" active={path === "/"}><LayoutDashboard size={22} aria-hidden /></MobileItem>
+        <MobileItem href="/planning" label="Planning" active={isActive(path, nav.find((n) => n.href === "/planning")!)}><CalendarRange size={22} aria-hidden /></MobileItem>
+        <Link href="/planifier" aria-label="Planifier une intervention" className="flex items-center justify-center py-2">
           <span className="grid h-11 w-11 place-items-center rounded-full bg-brand text-white shadow-md active:scale-95"><Plus size={24} aria-hidden /></span>
         </Link>
-        <MobileItem href="/clients" label="Clients" active={isActive(path, "/clients")}><Users size={22} aria-hidden /></MobileItem>
+        <MobileItem href="/entretiens" label="Entretiens" active={isActive(path, { href: "/entretiens" })}><ClipboardCheck size={22} aria-hidden /></MobileItem>
         <button onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu-plus"
-          className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${more.some((n) => isActive(path, n.href)) ? "text-ink" : "text-muted"}`}>
+          className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${more.some((n) => isActive(path, n)) ? "text-ink" : "text-muted"}`}>
           <Menu size={22} aria-hidden /> Plus
           {newRequests > 0 && <span className="absolute right-1/4 top-1 h-2 w-2 rounded-full bg-accent-2"><span className="sr-only">{newRequests} demandes à traiter</span></span>}
         </button>
@@ -64,7 +61,7 @@ export default function Sidebar({ orgName, role, newRequests }: { orgName: strin
             </div>
             <div className="grid grid-cols-2 gap-2">
               {more.map(({ href, label, icon: Icon }) => (
-                <Link key={href} href={href} className={`flex items-center gap-3 px-3 py-3 text-sm font-medium ${isActive(path, href) ? "bg-brand/10 text-brand" : "bg-surface text-ink"} rounded-lg`}>
+                <Link key={href} href={href} className={`flex items-center gap-3 px-3 py-3 text-sm font-medium ${path === href || path.startsWith(href + "/") ? "bg-brand/10 text-brand" : "bg-surface text-ink"} rounded-lg`}>
                   <Icon size={18} aria-hidden />{label}
                   {href === "/demandes" && <Badge n={newRequests} />}
                 </Link>

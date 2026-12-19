@@ -19,8 +19,9 @@ export function smsNumber(p: string | null | undefined) {
 }
 
 // Lien WhatsApp vers ce numéro, avec le message déjà écrit.
+// WhatsApp n'existe que sur un mobile : pas de lien pour un fixe (01 à 05, 09).
 export const whatsappLink = (p: string | null | undefined, text?: string) => {
-  const n = intlPhone(p);
+  const n = smsNumber(p);
   return n ? `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}` : null;
 };
 

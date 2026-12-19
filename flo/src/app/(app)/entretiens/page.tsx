@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { CalendarPlus, Check, CheckCheck, MapPin, Phone, UserRoundSearch } from "lucide-react";
+import { Check, CheckCheck, MapPin, UserRoundSearch } from "lucide-react";
+import Contacter from "@/components/Contacter";
+import { publicUrl } from "@/lib/booking";
+import { texteEntretien } from "@/lib/relances";
 import Card from "@/components/Card";
 import { Notice, secondaryBtn } from "@/components/ui";
 import { addDays, fmt, todayIn } from "@/lib/dates";
@@ -10,7 +13,7 @@ import { Echeance, codePostal, jourCourt, type Equipment } from "./Equipement";
 
 export const metadata = { title: "Entretiens — Homeco Maintenance" };
 
-type Row = Equipment & { customer: { id: string; first_name: string | null; last_name: string | null; address: string | null; phone: string | null } | null };
+type Row = Equipment & { customer: { id: string; first_name: string | null; last_name: string | null; address: string | null; phone: string | null; email: string | null } | null };
 const PERIODES = { "": ["À prévoir (31 jours)", 31], "3mois": ["3 mois", 92], tous: ["Tous", null] } as const;
 type Periode = keyof typeof PERIODES;
 
@@ -20,9 +23,10 @@ export default async function Entretiens({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const periode: Periode = sp.vue && sp.vue in PERIODES ? (sp.vue as Periode) : "";
   const secteur = sp.tri === "secteur";
-  const tz = (await getSession())!.organization!.timezone, today = todayIn(tz);
+  const org = (await getSession())!.organization!, today = todayIn(org.timezone);
+  const formulaire = await publicUrl(`/r/${org.slug}`);
   const sb = await createClient();
-  let q = sb.from("equipments").select("*, customer:customers(id, first_name, last_name, address, phone)").is("archived_at", null);
+  let q = sb.from("equipments").select("*, customer:customers(id, first_name, last_name, address, phone, email)").is("archived_at", null);
   const jours = PERIODES[periode][1];
   if (jours) q = q.lte("next_due_on", addDays(today, jours));
   const { data } = await q.order("next_due_on", { ascending: true, nullsFirst: false }).limit(500);
@@ -100,20 +104,19 @@ export default async function Entretiens({ searchParams }: { searchParams: Promi
                     <span className="block text-sm text-muted">
                       {d ? `Dernier passage le ${jourCourt(d.at)}${d.qui ? ` (${d.qui})` : ""}` : r.last_service_on ? `Dernier entretien le ${jourCourt(r.last_service_on)}` : "Aucun passage enregistré"}
                     </span>
-                    {a && <span className="flex items-center gap-1 text-sm font-medium text-brand"><CheckCheck size={14} aria-hidden />Appelé le {fmt(a.at.slice(0, 10), { day: "numeric", month: "short" })} par {a.qui}</span>}
+                    {a && <span className="flex items-center gap-1 text-sm font-medium text-brand"><CheckCheck size={14} aria-hidden />Relancé le {fmt(a.at.slice(0, 10), { day: "numeric", month: "short" })} par {a.qui}</span>}
                   </div>
                   {prevu.has(r.id) ? <span className="rounded-lg bg-brand px-2 py-0.5 text-xs font-semibold text-white">RDV le {jourCourt(prevu.get(r.id)!)}</span> : <Echeance due={r.next_due_on} today={today} />}
                   <div className="flex flex-wrap gap-2">
-                    {c?.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5 text-sm`}><Phone size={16} aria-hidden /> Appeler</a>}
+                    {c && r.next_due_on && !prevu.has(r.id) && <Contacter email={c.email} phone={c.phone} subject={`Votre entretien — ${org.name}`} text={texteEntretien(c, r.name, r.next_due_on, formulaire, org.name)} />}
                     {!prevu.has(r.id) && c && (
                       <form action={markFollowUp}>
                         <input type="hidden" name="kind" value="equipment" /><input type="hidden" name="ref" value={r.id} />
                         <input type="hidden" name="customer" value={c.id} /><input type="hidden" name="back" value={ici} />
-                        <button className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5 text-sm`}><Check size={16} aria-hidden /> Appelé</button>
+                        <button className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5 text-sm`}><Check size={16} aria-hidden /> Relancé</button>
                       </form>
                     )}
                     {!prevu.has(r.id) && <Link href={`/planifier?${new URLSearchParams({ client: r.customer_id, equipement: r.id })}`} className={`${secondaryBtn} flex items-center gap-2 px-3 py-1.5 text-sm`}><UserRoundSearch size={16} aria-hidden /> Planifier</Link>}
-                    <Link href={`/agenda/nouveau?client=${r.customer_id}&equipement=${r.id}`} aria-label={`Créer le rendez-vous pour ${r.name}`} className="p-2 text-muted hover:text-ink"><CalendarPlus size={18} aria-hidden /></Link>
                   </div>
                 </li>
               );

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { CalendarPlus, Check, CheckCheck, ExternalLink } from "lucide-react";
+import { ArrowRight, CalendarPlus, Check, CheckCheck } from "lucide-react";
 import Card from "@/components/Card";
-import ReplyButtons from "@/components/ReplyButtons";
+import Contacter from "@/components/Contacter";
 import { Notice, secondaryBtn } from "@/components/ui";
 import { fmt } from "@/lib/dates";
 import { PAUSE, aFaire, nomClient, relances, type Row, type Section } from "@/lib/relances";
@@ -20,7 +20,10 @@ export default async function Relances({ searchParams }: { searchParams: Promise
   const Ligne = ({ r, s }: { r: Row; s: Section }) => (
     <div className="space-y-3 bg-surface p-4">
       <div>
-        <Link href={`/clients/${r.c.id}`} className="font-semibold hover:underline">{nomClient(r.c) || "Client"}</Link>
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <Link href={`/clients/${r.c.id}`} className="font-semibold hover:underline">{nomClient(r.c) || "Client"}</Link>
+          {r.voir && <Link href={r.voir[0]} className="text-sm text-brand hover:underline">{r.voir[1]}</Link>}
+        </p>
         <p className="text-sm text-muted">{r.why}</p>
         {r.suivi && (
           <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-brand">
@@ -30,20 +33,17 @@ export default async function Relances({ searchParams }: { searchParams: Promise
         {r.about && <p className="mt-2 line-clamp-3 border-l-2 border-line pl-3 text-sm">{r.about}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <ReplyButtons email={r.c.email} phone={r.c.phone} subject={`${s.subject} — ${org.name}`} text={r.text} verb="Relancer" />
-      </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <Contacter email={r.c.email} phone={r.c.phone} subject={`${s.subject} — ${org.name}`} text={r.text} />
         <form action={markFollowUp}>
           <input type="hidden" name="kind" value={r.kind} /><input type="hidden" name="ref" value={r.ref} /><input type="hidden" name="customer" value={r.c.id} />
-          <button className={`${secondaryBtn} flex items-center gap-2 border-brand text-sm font-semibold text-brand`}><Check size={16} aria-hidden />Marquer comme relancé</button>
+          <button className={`${secondaryBtn} flex items-center gap-2 text-sm`}><Check size={16} aria-hidden />Relancé</button>
         </form>
-        {r.voir && <Link href={r.voir[0]} className={`${secondaryBtn} flex items-center gap-2 text-sm`}><ExternalLink size={16} aria-hidden />{r.voir[1]}</Link>}
-        {(r.kind === "equipment" || r.kind === "prospect") && (
+        {r.kind === "prospect" && (
           <Link href={r.plan ?? `/planifier?client=${r.c.id}`} className={`${secondaryBtn} flex items-center gap-2 text-sm`}><CalendarPlus size={16} aria-hidden />Planifier</Link>
         )}
         {r.kind === "quote_mail" && (
           <form action={closeQuote}><input type="hidden" name="id" value={r.ref} />
-            <button className={`${secondaryBtn} text-sm`}>Ne plus relancer</button></form>
+            <button className="px-2 text-sm text-muted underline hover:text-ink">Ne plus relancer</button></form>
         )}
       </div>
     </div>
@@ -55,11 +55,19 @@ export default async function Relances({ searchParams }: { searchParams: Promise
       <Card className="space-y-2">
         <h1 className="text-2xl font-bold">À relancer</h1>
         <p className="text-sm text-muted">
-          {total ? `${total} ${total > 1 ? "relances à faire" : "relance à faire"} aujourd’hui.` : "Aucune relance à faire aujourd’hui."} Chaque message est déjà rédigé : envoyez-le, puis cliquez sur « Marquer comme relancé ».
-          La ligne sort de la liste pendant {PAUSE} jours et revient si le client n’a pas répondu.
+          {total ? `${total} ${total > 1 ? "relances à faire" : "relance à faire"} aujourd’hui.` : "Aucune relance à faire aujourd’hui."} « Relancer » propose le message déjà rédigé ; une fois envoyé, cliquez sur « Relancé » : la ligne revient dans {PAUSE} jours sans réponse.
         </p>
       </Card>
       {sections.map((s) => {
+        if (s.kind === "equipment") { // les entretiens se rappellent depuis leur page (un seul endroit)
+          const n = s.rows.filter((r) => !r.enPause).length;
+          return (
+            <Link key={s.kind} href="/entretiens" className="glass flex items-center justify-between gap-3 px-5 py-4 hover:bg-white">
+              <span className="font-semibold">Entretiens à rappeler {n > 0 && <span className="ml-1 rounded-full bg-accent-2 px-2 text-xs font-bold text-white">{n}</span>}</span>
+              <span className="flex items-center gap-1 text-sm text-brand">Ouvrir Entretiens <ArrowRight size={16} aria-hidden /></span>
+            </Link>
+          );
+        }
         const actives = s.rows.filter((r) => !r.enPause), enPause = s.rows.filter((r) => r.enPause);
         return (
           <Card key={s.kind} className="space-y-3">

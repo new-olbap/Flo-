@@ -1,4 +1,4 @@
-export const metadata = { title: "Confidentialité — Flo" };
+export const metadata = { title: "Confidentialité — Homeco Maintenance" };
 const A = ({ children }: { children: React.ReactNode }) => <mark>[À COMPLÉTER : {children}]</mark>;
 
 export default function Confidentialite() {
@@ -7,36 +7,44 @@ export default function Confidentialite() {
       <h1>Politique de confidentialité</h1>
       <h2>Qui est responsable ?</h2>
       <ul>
-        <li><strong>Comptes des professionnels</strong> (utilisateurs de Flo) : l’éditeur de Flo, Alexandre Daniel (entrepreneur individuel), est responsable de traitement.</li>
-        <li><strong>Données des clients d’un professionnel</strong> (par exemple une personne qui réserve un rendez-vous) : le professionnel concerné est responsable de traitement ; Flo n’intervient que comme sous-traitant pour son compte.</li>
+        <li><strong>Vos données de client</strong> (demande, rendez-vous, équipements, devis, factures) : <strong>Homeco Maintenance</strong>, <A>raison sociale et adresse</A>, est responsable de traitement. Contact : <A>e-mail pour les questions sur les données</A>.</li>
+        <li><strong>Le logiciel</strong> est fourni par son éditeur (voir les mentions légales), qui agit comme sous-traitant de Homeco Maintenance et n’utilise pas ces données pour son propre compte.</li>
       </ul>
       <h2>Données traitées</h2>
       <ul>
-        <li>Compte : prénom, adresse e-mail, mot de passe (stocké chiffré, jamais lisible), rôle dans l’entreprise.</li>
-        <li>Entreprise : nom, métier, adresse, horaires, prestations.</li>
-        <li>Clients du professionnel : nom, prénom, téléphone, e-mail, adresse d’intervention, message, rendez-vous et notes.</li>
+        <li>Clients : nom, prénom, téléphone, e-mail, adresse d’intervention, messages et demandes.</li>
+        <li>Équipements suivis (type, marque, modèle, numéro de série, site) et dates d’entretien.</li>
+        <li>Interventions : date, technicien, compte rendu, nom et signature de la personne qui signe le bon ; devis signés et factures.</li>
+        <li>Équipe : prénom, e-mail, rôle, horaires de travail, absences et adresse de départ servant à proposer le technicien le plus proche.</li>
       </ul>
       <h2>Pourquoi ?</h2>
       <ul>
-        <li>Fournir le service de gestion des rendez-vous (exécution du contrat).</li>
-        <li>Traiter une demande de rendez-vous faite sur une page de réservation (mesures précontractuelles à la demande de la personne).</li>
-        <li>Sécuriser le service et lutter contre les abus (intérêt légitime).</li>
+        <li>Traiter les demandes, planifier et réaliser les interventions, établir devis et factures (exécution du contrat ou mesures précontractuelles).</li>
+        <li>Rappeler l’échéance de l’entretien d’un équipement suivi, par SMS et e-mail un mois avant (intérêt légitime ; il suffit de demander à Homeco Maintenance pour ne plus être rappelé).</li>
+        <li>Conserver les factures (obligation légale).</li>
       </ul>
       <h2>Qui y a accès ?</h2>
-      <p>Uniquement les membres de l’entreprise concernée — chaque entreprise est isolée des autres — et nos prestataires techniques : <strong>Supabase</strong> (base de données et connexion) et <strong>Vercel</strong> (hébergement). Pour la page Tournée, l’adresse d’intervention seule (sans nom ni téléphone) est envoyée au service public de géocodage de l’<strong>IGN</strong> (Géoplateforme, France) pour la placer sur la carte. <A>ajouter le prestataire d’envoi d’e-mails quand il sera branché</A>. Les données sont stockées en Irlande et traitées à Paris, dans l’Union européenne. Ces prestataires étant des sociétés américaines, un accès depuis l’étranger reste possible pour leurs besoins techniques ; il est encadré par <A>clauses contractuelles types / Data Privacy Framework — à vérifier</A>.</p>
+      <p>L’équipe de Homeco Maintenance et les prestataires techniques strictement nécessaires :</p>
+      <ul>
+        <li><strong>Supabase</strong> (base de données, Irlande) et <strong>Vercel</strong> (hébergement, Europe) ;</li>
+        <li><strong>Brevo</strong> (France), pour l’envoi des e-mails et SMS de rappel ;</li>
+        <li>le service public de géocodage de l’<strong>IGN</strong> (France), qui reçoit l’adresse d’intervention seule, sans nom ni téléphone, pour la placer sur la carte ;</li>
+        <li>si Homeco Maintenance connecte sa boîte mail, un service d’intelligence artificielle lit les e-mails reçus pour en extraire les demandes : <A>nom et pays du fournisseur retenu</A>.</li>
+      </ul>
+      <p>Supabase et Vercel étant des sociétés américaines, un accès depuis l’étranger reste possible pour leurs besoins techniques ; il est encadré par <A>clauses contractuelles types / Data Privacy Framework — à vérifier</A>.</p>
       <h2>Combien de temps ?</h2>
       <ul>
-        <li>Compte et données de l’entreprise : tant que le compte est actif, puis supprimés avec le compte.</li>
-        <li>Clients du professionnel : tant que le professionnel les conserve ; il peut les supprimer à tout moment. Pour les prospects sans relation commerciale, la CNIL recommande 3 ans au plus après le dernier contact.</li>
-        <li>Factures : 10 ans après leur émission (obligation comptable), même si le client est supprimé ; seuls son nom et son adresse y figurent.</li>
+        <li>Clients et équipements : pendant la relation commerciale, puis 3 ans après le dernier contact.</li>
+        <li>Bons d’intervention, devis signés et factures : 10 ans (obligation comptable), même si la fiche client est supprimée.</li>
+        <li>Prospects sans suite : 3 ans au plus après le dernier contact.</li>
         <li><A>durée de conservation des sauvegardes</A></li>
       </ul>
       <h2>Cookies</h2>
-      <p>Flo n’utilise que les cookies strictement nécessaires à la connexion. Aucun cookie publicitaire ou de mesure d’audience : aucun consentement n’est donc demandé.</p>
+      <p>Seuls les cookies nécessaires à la connexion de l’équipe sont utilisés. Aucun cookie publicitaire ni de mesure d’audience.</p>
       <h2>Vos droits</h2>
-      <p>Vous pouvez accéder à vos données, les rectifier, les effacer, en demander la portabilité, vous opposer à leur traitement ou en demander la limitation. Si vous êtes client d’un professionnel, adressez-vous d’abord à lui. Sinon, écrivez à <a href="mailto:ddmpalexandre@gmail.com" className="underline">ddmpalexandre@gmail.com</a>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+      <p>Vous pouvez accéder à vos données, les rectifier, les effacer, vous opposer aux rappels, demander leur limitation ou leur portabilité en écrivant à Homeco Maintenance (<A>e-mail</A>). Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
       <h2>Sécurité</h2>
-      <p>Connexion chiffrée (HTTPS), mots de passe chiffrés, isolation stricte des données de chaque entreprise vérifiée par des tests automatiques.</p>
+      <p>Connexion chiffrée (HTTPS), mots de passe chiffrés, accès réservé à l’équipe, données isolées et vérifiées par des tests automatiques.</p>
     </>
   );
 }

@@ -16,6 +16,7 @@ const euros = (c: number) => (c / 100).toLocaleString("fr-FR", { style: "currenc
 export default function LignesDevis({ n }: { n: number }) {
   const [labels, setLabels] = useState<string[]>(() => Array(n).fill(""));
   const [prix, setPrix] = useState<string[]>(() => Array(n).fill(""));
+  const [visibles, setVisibles] = useState(2); // 2 lignes au départ, « Ajouter une ligne » jusqu'à n
   const [ouvert, setOuvert] = useState<{ ligne: number; items: Trouve[]; actif: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dernier = useRef(0);
@@ -48,10 +49,10 @@ export default function LignesDevis({ n }: { n: number }) {
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">Lignes (laissez vides celles qui ne servent pas) — prix hors taxes</legend>
+      <legend className="text-sm font-medium">Lignes — prix hors taxes</legend>
       <p className="text-xs text-muted">Tapez quelques lettres d’un article (ex. « unité ») pour le retrouver dans le catalogue.</p>
       <div className="hidden grid-cols-[1fr_6rem_8rem] gap-2 text-xs text-muted sm:grid"><span>Désignation</span><span>Quantité</span><span>Prix unitaire (€)</span></div>
-      {labels.map((label, i) => {
+      {labels.slice(0, visibles).map((label, i) => {
         const liste = ouvert?.ligne === i ? ouvert : null;
         return (
           <div key={i} className="relative grid grid-cols-[1fr_5rem_7rem] gap-2 sm:grid-cols-[1fr_6rem_8rem]">
@@ -82,6 +83,9 @@ export default function LignesDevis({ n }: { n: number }) {
           </div>
         );
       })}
+      {visibles < n && (
+        <button type="button" onClick={() => setVisibles((v) => v + 1)} className="text-sm font-semibold text-brand hover:underline">+ Ajouter une ligne</button>
+      )}
     </fieldset>
   );
 }

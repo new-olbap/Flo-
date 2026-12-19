@@ -7,13 +7,14 @@ import { isUuid } from "@/lib/form";
 import { createClient, getSession } from "@/lib/supabase/server";
 import { formOptions } from "../../agenda/options";
 import { createQuote } from "../actions";
-import { NB_LIGNES } from "@/lib/devis";
+import { NB_LIGNES, TVA_OPTIONS, tvaHabituelle } from "@/lib/devis";
 import LignesDevis from "./LignesDevis";
 
 export default async function NouveauDevis({ searchParams }: { searchParams: Promise<{ client?: string; erreur?: string }> }) {
   const sp = await searchParams;
   const session = (await getSession())!;
-  const { customers } = await formOptions(await createClient());
+  const sb = await createClient();
+  const [{ customers }, tva] = await Promise.all([formOptions(sb), tvaHabituelle(sb)]);
   const client = sp.client && isUuid(sp.client) ? sp.client : "";
 
   return (
@@ -32,9 +33,7 @@ export default async function NouveauDevis({ searchParams }: { searchParams: Pro
             </div>
             <LignesDevis n={NB_LIGNES} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Select label="TVA" name="tva" defaultValue="0" options={[
-                ["0", "Pas de TVA (micro-entreprise, art. 293 B du CGI)"], ["5.5", "5,5 %"], ["10", "10 % (travaux dans un logement de plus de 2 ans)"], ["20", "20 %"],
-              ]} />
+              <Select label="TVA" name="tva" defaultValue={tva} options={TVA_OPTIONS} />
               <Field label="Valable jusqu’au" name="valid_until" type="date" required defaultValue={addDays(todayIn(session.organization!.timezone), 30)} />
             </div>
             <TextArea label="Conditions et remarques (facultatif)" name="notes" maxLength={2000} placeholder="Ex. Acompte de 30 % à la signature. Délai d’intervention : 2 semaines." />

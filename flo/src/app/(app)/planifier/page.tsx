@@ -129,7 +129,10 @@ export default async function Planifier({ searchParams }: { searchParams: Promis
           <Field label="Adresse de l’intervention" name="adresse" defaultValue={adresse} maxLength={300} placeholder="Laisser vide : adresse du site ou du client" />
           <Select label="Durée de l’intervention" name="duree" defaultValue={String(duree)} options={DUREES} />
           <Field label="À partir du" name="du" type="date" min={today} defaultValue={du} />
-          <button className={`${primaryBtn} sm:col-span-2 sm:justify-self-start`}>Trouver le technicien</button>
+          <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+            <button className={primaryBtn}>Trouver le technicien</button>
+            <Link href={`/agenda/nouveau${client ? `?client=${client}` : ""}`} className="text-sm text-muted underline hover:text-ink">ou créer le rendez-vous directement</Link>
+          </div>
         </form>
         {client && !adresse && <Alerte>Ce client n’a pas d’adresse : indiquez celle de l’intervention.</Alerte>}
         {!depotHint(o?.address) && <p className="flex items-center gap-2 text-xs text-muted"><Home size={14} aria-hidden />Astuce : renseignez l’adresse de l’entreprise (Paramètres) et le domicile de chaque technicien (Équipe).</p>}

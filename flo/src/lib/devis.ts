@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { parsePrice } from "./form";
 
 export type Ligne = { label: string; qty: number; unit_cents: number };
@@ -8,6 +9,20 @@ export type Devis = {
 };
 export const ETAT_DEVIS = { pending: "En attente", accepted: "Accepté", refused: "Refusé" } as const;
 export const NB_LIGNES = 8;
+export const TVA_OPTIONS: [string, string][] = [
+  ["0", "Pas de TVA (micro-entreprise, art. 293 B du CGI)"], ["5.5", "5,5 %"], ["10", "10 % (travaux dans un logement de plus de 2 ans)"], ["20", "20 %"],
+];
+
+// TVA proposée par défaut : celle de la dernière facture (ou du dernier devis), sinon le taux normal (20 %).
+// Évite qu'une entreprise assujettie émette par mégarde une facture « sans TVA ».
+export async function tvaHabituelle(sb: SupabaseClient) {
+  const [{ data: f }, { data: q }] = await Promise.all([
+    sb.from("invoices").select("tva_pct").is("credit_for", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    sb.from("quotes").select("tva_pct").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const t = String(f?.tva_pct ?? q?.tva_pct ?? 20);
+  return TVA_OPTIONS.some(([v]) => v === t) ? t : "20";
+}
 
 export const euros = (c: number) => (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
