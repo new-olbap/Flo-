@@ -43,9 +43,16 @@ def fiche_client(a):return extrabat.call('GET',f"/v3/client/{int(a['client_id'])
 def devis_client(a):
  rows=extrabat.call('GET','/v1/pieces',{'types':'devis','clients':int(a['client_id']),'order':'piece.date:desc','nbitem':10})
  return [{k:r.get(k) for k in ('id','code','date','titre','totalHT','totalTTC')}|{'statut':(r.get('statutDevis') or {}).get('libelle')} for r in rows]
+SKIP={'de','du','des','la','le','les','un','une','d','l','et','en','pour','avec','a','au','litre','litres','pose','posee'}
+def words(t):
+ # « main-d’œuvre » = « main d'oeuvre », pluriels et petits mots ignorés.
+ t=re.sub(r'[^a-z0-9]+',' ',norm(t).replace('œ','oe').replace('æ','ae'))
+ return [w[:-1] if len(w)>3 and w.endswith('s') else w for w in t.split() if w not in SKIP]
 def chercher_article(a):
- words=norm(a['terme']).split()
- hits=[x for x in articles() if words and all(w in norm(f"{x.get('code')} {x.get('libelle')}") for w in words)]
+ wanted=words(a['terme'])
+ # Classement par nombre de mots trouvés : « ballon 200 litres » trouve « Ballon … 200 L ».
+ scored=[(sum(w in have for w in wanted),x) for x in articles() for have in [set(words(f"{x.get('code')} {x.get('libelle')}"))]]
+ hits=[x for n,x in sorted(scored,key=lambda t:-t[0]) if n]
  return [short_article(x) for x in hits[:15]] or {'resultat':f"Aucun article pour « {a['terme']} ». Essaie un autre mot ou le code, sinon dis-le. N’invente aucun article ni prix."}
 
 # Écritures : préparées ici (lectures seulement), envoyées telles quelles après le clic.
@@ -122,7 +129,7 @@ SYSTEM='''Tu es Pénélope, l’assistante du bureau de Homeco Chauffage (chauff
 Réponds en français, court et concret.
 Tout nom, identifiant, téléphone, adresse, article ou prix que tu cites doit venir d’un résultat d’outil de cette conversation. Si l’outil ne trouve rien, dis « aucun résultat » et n’invente rien.
 Avant toute création, cherche le client. Plusieurs résultats possibles : liste-les et demande lequel. Doublon probable : ne crée rien.
-Les prix viennent uniquement de chercher_article. Plusieurs articles possibles, quantité ou nombre d’heures de main-d’œuvre inconnu : demande, en une seule question.
+Les prix viennent uniquement de chercher_article. « un », « une » ou aucun nombre = quantité 1. N’ajoute jamais de main-d’œuvre, de déplacement ou d’autre article non demandé. Plusieurs articles possibles, ou main-d’œuvre demandée sans nombre d’heures : demande, en une seule question.
 Dès que le client, les articles et les quantités sont connus, appelle directement creer_devis. Ne récapitule pas toi-même et ne demande pas « je prépare ? » : l’outil affiche le récapitulatif avec HT, TVA et TTC et le bouton de confirmation. Choisis toi-même un titre court (ex. « Remplacement ballon 200 L »), ne le demande pas.
 Pour une fiche client : seuls civilité, nom, adresse, code postal, ville, statut et origine sont obligatoires. Déduis la civilité du texte (Mme, M.). Ne réclame ni prénom ni e-mail s’ils ne sont pas donnés. Pour le statut et l’origine, lis parametres_client et pose une seule question avec les choix possibles.
 Tu ne peux ni envoyer, ni valider, ni supprimer, ni encaisser, ni planifier. Dis-le si on te le demande.

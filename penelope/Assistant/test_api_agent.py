@@ -77,6 +77,8 @@ with patch.object(extrabat,'call',extrabat_demo.call),patch.object(extrabat,'DEM
  assert [a['code'] for a in api_agent.chercher_article({'terme':'ballon'})]==['BAL150','BAL200']
  assert 'Aucun client trouvé pour « Dupont »' in api_agent.chercher_client({'terme':'Dupont'})['resultat']
  assert 'Aucun article' in api_agent.chercher_article({'terme':'pompe à chaleur'})['resultat']
+ for term,code in [('ballon 200 litres','BAL200'),('main d\'oeuvre','MO'),('main-d’œuvre','MO'),('radiateurs','RAD1000')]:
+  assert api_agent.chercher_article({'terme':term})[0]['code']==code,term
  assert api_agent.parametres_client({})['client-statuts']==['Client','Prospect']
  request,recap=api_agent.creer_devis({'client_id':101,'titre':'Ballon 200 L','lignes':[{'article_id':2,'quantite':1},{'article_id':7,'quantite':2}]})
  assert 'Total : 563.00 € HT · 56.30 € TVA · 619.30 € TTC' in recap
