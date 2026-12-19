@@ -63,7 +63,7 @@ export default async function Demande({ params, searchParams }: { params: Promis
           </div>
           <label className="flex items-start gap-2 text-sm text-muted">
             <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]" />
-            J’accepte que mes coordonnées soient utilisées par {info.name} pour traiter ma demande (<Link href="/confidentialite" target="_blank" className="underline">confidentialité</Link>).
+            <span>J’accepte que mes coordonnées soient utilisées par {info.name} pour traiter ma demande (<Link href="/confidentialite" target="_blank" className="underline">confidentialité</Link>).</span>
           </label>
           <button className={buttonCls}>Envoyer ma demande</button>
           <p className="text-xs text-muted">Ce n’est pas encore un rendez-vous : {info.name} vous recontacte pour le fixer.</p>
